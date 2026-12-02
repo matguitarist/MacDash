@@ -5,7 +5,7 @@
 import AppKit
 import ApplicationServices
 
-struct ActionOutcome {
+nonisolated struct ActionOutcome: Sendable {
     let ok: Bool
     let message: String?
 
@@ -13,8 +13,8 @@ struct ActionOutcome {
     static func failure(_ message: String) -> ActionOutcome { ActionOutcome(ok: false, message: message) }
 }
 
-final class ActionRunner {
-    func run(_ action: DashAction, completion: @escaping (ActionOutcome) -> Void) {
+nonisolated final class ActionRunner {
+    func run(_ action: DashAction, completion: @escaping @Sendable (ActionOutcome) -> Void) {
         switch action.kind {
         case .openApp:
             openApp(action.value, completion: completion)
@@ -36,7 +36,7 @@ final class ActionRunner {
 
     // MARK: - Apps
 
-    private func openApp(_ identifier: String, completion: @escaping (ActionOutcome) -> Void) {
+    private func openApp(_ identifier: String, completion: @escaping @Sendable (ActionOutcome) -> Void) {
         let appURL: URL?
         if identifier.hasPrefix("/") {
             appURL = URL(fileURLWithPath: identifier)
@@ -56,7 +56,7 @@ final class ActionRunner {
 
     // MARK: - Processes
 
-    private func runProcess(_ path: String, arguments: [String], completion: @escaping (ActionOutcome) -> Void) {
+    private func runProcess(_ path: String, arguments: [String], completion: @escaping @Sendable (ActionOutcome) -> Void) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
@@ -98,6 +98,9 @@ final class ActionRunner {
             }
         }
         guard let keyCode else { return .failure("Unknown key in \"\(combo)\"") }
+        // A real keyboard flags F-keys as function keys; hotkey apps (Vorssaint's
+        // F13 screenshot) can ignore a synthetic F-key without that flag.
+        if KeyCodes.functionKeys.contains(keyCode) { flags.insert(.maskSecondaryFn) }
 
         let source = CGEventSource(stateID: .hidSystemState)
         let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true)
@@ -144,7 +147,7 @@ final class ActionRunner {
 }
 
 /// US-ANSI virtual key codes (Carbon kVK_* values).
-enum KeyCodes {
+nonisolated enum KeyCodes {
     static let map: [String: CGKeyCode] = [
         "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9,
         "b": 11, "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17,
@@ -155,6 +158,14 @@ enum KeyCodes {
         "delete": 51, "backspace": 51, "escape": 53, "esc": 53,
         "f1": 122, "f2": 120, "f3": 99, "f4": 118, "f5": 96, "f6": 97,
         "f7": 98, "f8": 100, "f9": 101, "f10": 109, "f11": 103, "f12": 111,
+        // F13 is Print Screen on PC keyboards; screenshot apps such as Vorssaint bind it.
+        "f13": 105, "f14": 107, "f15": 113, "f16": 106, "f17": 64, "f18": 79, "f19": 80, "f20": 90,
+        "printscreen": 105,
         "left": 123, "right": 124, "down": 125, "up": 126,
+    ]
+
+    /// F1–F20 key codes.
+    static let functionKeys: Set<CGKeyCode> = [
+        122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105, 107, 113, 106, 64, 79, 80, 90,
     ]
 }

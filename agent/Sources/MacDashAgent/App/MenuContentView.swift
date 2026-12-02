@@ -15,6 +15,8 @@ struct MenuContentView: View {
             Divider()
             actionsSection
             Divider()
+            loginSection
+            Divider()
             HStack {
                 Spacer()
                 Button("Quit MacDash") { controller.quit() }
@@ -23,7 +25,10 @@ struct MenuContentView: View {
         }
         .padding(14)
         .frame(width: 300)
-        .onAppear { controller.refreshAccessibilityStatus() }
+        .onAppear {
+            controller.refreshAccessibilityStatus()
+            controller.refreshLoginItemStatus()
+        }
     }
 
     private var serverSection: some View {
@@ -56,6 +61,24 @@ struct MenuContentView: View {
             } else {
                 ForEach(controller.clients) { client in
                     Label(client.label, systemImage: client.isUSB ? "cable.connector" : "wifi")
+                }
+            }
+        }
+    }
+
+    private var loginSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Open at Login", isOn: Binding(
+                get: { controller.opensAtLogin },
+                set: { controller.setOpensAtLogin($0) }))
+                .toggleStyle(.checkbox)
+                .disabled(!controller.canOpenAtLogin)
+                .help("Start MacDash Agent when you log in, so the panel reconnects after a restart.")
+            if let note = controller.loginItemNote {
+                Text(note).font(.caption).foregroundStyle(.secondary)
+                if note.contains("System Settings") {
+                    Button("Open Login Items…") { controller.openLoginItemsSettings() }
+                        .controlSize(.small)
                 }
             }
         }

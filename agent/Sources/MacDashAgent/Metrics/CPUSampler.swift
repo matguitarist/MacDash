@@ -4,7 +4,7 @@
 
 import Darwin
 
-final class CPUSampler {
+nonisolated final class CPUSampler {
     /// Previous tick counters per core: [user, system, idle, nice].
     private var previousTicks: [[UInt32]] = []
 
@@ -66,7 +66,7 @@ final class CPUSampler {
 }
 
 extension Double {
-    func rounded(toPlaces places: Int) -> Double {
+    nonisolated func rounded(toPlaces places: Int) -> Double {
         let factor = pow(10, Double(places))
         return (self * factor).rounded() / factor
     }

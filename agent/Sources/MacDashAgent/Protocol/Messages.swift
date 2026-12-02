@@ -4,11 +4,11 @@
 import Foundation
 
 /// Bumped whenever a message shape changes in a non-backward-compatible way.
-let protocolVersion = 1
+nonisolated let protocolVersion = 1
 
 // MARK: - Agent → Phone
 
-struct HelloMessage: Encodable {
+nonisolated struct HelloMessage: Encodable, Sendable {
     let type = "hello"
     let protocolVersion: Int
     let hostName: String
@@ -17,13 +17,13 @@ struct HelloMessage: Encodable {
 }
 
 /// What the phone needs to draw a button. The command itself never leaves the Mac.
-struct ActionInfo: Encodable {
+nonisolated struct ActionInfo: Encodable, Sendable {
     let id: String
     let title: String
     let icon: String
 }
 
-struct StatsMessage: Encodable {
+nonisolated struct StatsMessage: Encodable, Sendable {
     let type = "stats"
     /// Unix time in milliseconds.
     let timestamp: Int64
@@ -38,39 +38,39 @@ struct StatsMessage: Encodable {
     let power: PowerStats?
 }
 
-struct CPUStats: Encodable {
+nonisolated struct CPUStats: Encodable, Sendable {
     /// Average busy percentage across all cores (0–100).
     let total: Double
     /// Busy percentage per core (0–100).
     let cores: [Double]
 }
 
-struct MemoryStats: Encodable {
+nonisolated struct MemoryStats: Encodable, Sendable {
     let usedBytes: UInt64
     let totalBytes: UInt64
     let compressedBytes: UInt64
     let swapUsedBytes: UInt64
 }
 
-struct GPUStats: Encodable {
+nonisolated struct GPUStats: Encodable, Sendable {
     /// Device utilization percentage (0–100) as reported by IOAccelerator.
     let utilization: Double
 }
 
-struct NetworkStats: Encodable {
+nonisolated struct NetworkStats: Encodable, Sendable {
     let receivedBytesPerSecond: UInt64
     let sentBytesPerSecond: UInt64
     /// IPv4 address of the primary interface, if any.
     let localAddress: String?
 }
 
-struct DiskStats: Encodable {
+nonisolated struct DiskStats: Encodable, Sendable {
     let name: String
     let usedBytes: UInt64
     let totalBytes: UInt64
 }
 
-struct ThermalStats: Encodable {
+nonisolated struct ThermalStats: Encodable, Sendable {
     /// Hottest on-die sensor of the Apple silicon chip, °C.
     let socCelsius: Double?
     /// SSD (NAND) temperature, °C.
@@ -79,21 +79,21 @@ struct ThermalStats: Encodable {
     let state: String
 }
 
-struct PowerStats: Encodable {
+nonisolated struct PowerStats: Encodable, Sendable {
     /// Whole-Mac power draw (SMC PSTR), watts.
     let systemWatts: Double?
     /// GPU power (IOReport "GPU Energy"), watts.
     let gpuWatts: Double?
 }
 
-struct ActionResultMessage: Encodable {
+nonisolated struct ActionResultMessage: Encodable, Sendable {
     let type = "actionResult"
     let id: String
     let ok: Bool
     let message: String?
 }
 
-struct ErrorMessage: Encodable {
+nonisolated struct ErrorMessage: Encodable, Sendable {
     let type = "error"
     let message: String
 }
@@ -101,7 +101,7 @@ struct ErrorMessage: Encodable {
 // MARK: - Phone → Agent
 
 /// Every incoming message has a `type`; the rest depends on it.
-struct IncomingEnvelope: Decodable {
+nonisolated struct IncomingEnvelope: Decodable {
     let type: String
     /// `auth`: pairing token (required for non-USB connections).
     let token: String?
@@ -111,7 +111,7 @@ struct IncomingEnvelope: Decodable {
 
 // MARK: - Encoding helper
 
-enum MessageCoder {
+nonisolated enum MessageCoder {
     private static let encoder = JSONEncoder()
     private static let decoder = JSONDecoder()
 

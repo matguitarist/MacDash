@@ -5,7 +5,7 @@
 import Foundation
 import IOKit
 
-final class GPUSampler {
+nonisolated final class GPUSampler {
     func sample() -> GPUStats? {
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault,

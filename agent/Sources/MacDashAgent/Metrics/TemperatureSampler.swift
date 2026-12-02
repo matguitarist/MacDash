@@ -9,7 +9,7 @@
 
 import Foundation
 
-final class TemperatureSampler {
+nonisolated final class TemperatureSampler {
     private typealias ClientCreate = @convention(c) (CFAllocator?) -> Unmanaged<CFTypeRef>?
     private typealias ClientSetMatching = @convention(c) (CFTypeRef, CFDictionary) -> Int32
     private typealias ClientCopyServices = @convention(c) (CFTypeRef) -> Unmanaged<CFArray>?

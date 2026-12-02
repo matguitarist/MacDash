@@ -1,4 +1,4 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.2
 // MacDash Agent — menu bar app that streams Mac stats to a phone panel.
 
 import PackageDescription
@@ -9,7 +9,12 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "MacDashAgent",
-            path: "Sources/MacDashAgent"
+            path: "Sources/MacDashAgent",
+            swiftSettings: [
+                // UI code needs no annotations; the server and samplers opt out
+                // with `nonisolated` and run on the server's queue.
+                .defaultIsolation(MainActor.self),
+            ]
         )
     ]
 )

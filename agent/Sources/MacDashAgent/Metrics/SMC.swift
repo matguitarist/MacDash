@@ -8,7 +8,7 @@
 import Foundation
 import IOKit
 
-final class SMC {
+nonisolated final class SMC {
     /// The kernel's SMCParamStruct, 80 bytes. Offsets match the struct the
     /// AppleSMC driver expects; only the fields MacDash uses are named.
     private enum Layout {

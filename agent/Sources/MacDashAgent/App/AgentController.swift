@@ -3,6 +3,7 @@
 import AppKit
 import ApplicationServices
 import Combine
+import ServiceManagement
 
 @MainActor
 final class AgentController: ObservableObject {
@@ -13,21 +14,26 @@ final class AgentController: ObservableObject {
     @Published private(set) var clients: [ClientSummary] = []
     @Published private(set) var actionsError: String?
     @Published private(set) var accessibilityGranted = AXIsProcessTrusted()
+    @Published private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
+    /// Why the login item isn't on, or what's still needed; nil when all is well.
+    @Published private(set) var loginItemNote: String?
     let pairingToken = PairingToken.loadOrCreate()
     let port = DashServer.defaultPort
 
     private let actionStore = ActionStore()
-    private lazy var server = DashServer(pairingToken: pairingToken, actionStore: actionStore)
+    private lazy var server = DashServer(
+        pairingToken: pairingToken,
+        actionStore: actionStore,
+        onListeningChanged: { [weak self] listening, error in
+            self?.isListening = listening
+            self?.serverError = error
+        },
+        onClientsChanged: { [weak self] clients in
+            self?.clients = clients
+        })
 
     func start() {
         actionsError = actionStore.reload()
-        server.onListeningChanged = { [weak self] listening, error in
-            self?.isListening = listening
-            self?.serverError = error
-        }
-        server.onClientsChanged = { [weak self] clients in
-            self?.clients = clients
-        }
         server.start()
     }
 
@@ -41,12 +47,48 @@ final class AgentController: ObservableObject {
 
     /// Shows the system prompt that adds this app to the Accessibility list.
     func requestAccessibility() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        // The value of kAXTrustedCheckOptionPrompt. The global is a C `var`, which
+        // Swift 6 rejects as shared mutable state, so its constant string is used.
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         accessibilityGranted = AXIsProcessTrustedWithOptions(options)
     }
 
     func refreshAccessibilityStatus() {
         accessibilityGranted = AXIsProcessTrusted()
+    }
+
+    // MARK: - Open at Login
+
+    /// Only a real app bundle can be a login item; `swift run` gives a bare binary.
+    var canOpenAtLogin: Bool { Bundle.main.bundleURL.pathExtension == "app" }
+
+    func setOpensAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            loginItemNote = error.localizedDescription
+        }
+        refreshLoginItemStatus()
+    }
+
+    func refreshLoginItemStatus() {
+        let status = SMAppService.mainApp.status
+        opensAtLogin = status == .enabled
+        if !canOpenAtLogin {
+            loginItemNote = "Available in MacDash Agent.app (scripts/build-agent-app.sh)."
+        } else if status == .requiresApproval {
+            loginItemNote = "Allow MacDash Agent in System Settings › Login Items."
+        } else if status == .enabled || status == .notRegistered {
+            loginItemNote = nil
+        }
+    }
+
+    func openLoginItemsSettings() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 
     func quit() {

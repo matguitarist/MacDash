@@ -6,7 +6,7 @@
 import Darwin
 import Foundation
 
-final class NetworkSampler {
+nonisolated final class NetworkSampler {
     private struct Counters {
         let received: UInt32
         let sent: UInt32
@@ -77,6 +77,8 @@ final class NetworkSampler {
         let result = getnameinfo(address, socklen_t(address.pointee.sa_len),
                                  &hostBuffer, socklen_t(hostBuffer.count),
                                  nil, 0, NI_NUMERICHOST)
-        return result == 0 ? String(cString: hostBuffer) : nil
+        guard result == 0 else { return nil }
+        let bytes = hostBuffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        return String(decoding: bytes, as: UTF8.self)
     }
 }

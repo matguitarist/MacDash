@@ -5,25 +5,32 @@
 // - Any other connection (Wi-Fi) must send {"type":"auth","token":…} first.
 // - While at least one client is authenticated, stats are pushed every second.
 //
-// All state lives on one serial queue, so no locks are needed.
+// All mutable state lives on one serial queue, so no locks are needed. Swift
+// can't see that confinement, hence @unchecked Sendable on DashServer and
+// Client: every method that touches state runs on `queue` (Network.framework
+// calls its handlers there, and public entry points hop onto it).
 
 import Foundation
 import Network
 
-struct ClientSummary: Identifiable, Equatable {
+nonisolated struct ClientSummary: Identifiable, Equatable, Sendable {
     let id: ObjectIdentifier
     let label: String
     let isUSB: Bool
 }
 
-final class DashServer {
+nonisolated final class DashServer: @unchecked Sendable {
     static let defaultPort: UInt16 = 8765
     static let bonjourType = "_macdash._tcp"
-    static let agentVersion = "0.2.0"
+    static let agentVersion = "0.3.0"
 
-    /// Called on the main queue whenever something the menu bar shows changes.
-    var onListeningChanged: ((Bool, String?) -> Void)?
-    var onClientsChanged: (([ClientSummary]) -> Void)?
+    typealias ListeningHandler = @MainActor @Sendable (_ listening: Bool, _ error: String?) -> Void
+    typealias ClientsHandler = @MainActor @Sendable ([ClientSummary]) -> Void
+
+    /// Called on the main actor whenever something the menu bar shows changes.
+    /// Set once at init, so the queue never reads a value the UI is writing.
+    private let onListeningChanged: ListeningHandler
+    private let onClientsChanged: ClientsHandler
 
     private let port: UInt16
     private let pairingToken: String
@@ -36,7 +43,7 @@ final class DashServer {
     private var clients: [ObjectIdentifier: Client] = [:]
     private var statsTimer: DispatchSourceTimer?
 
-    private final class Client {
+    private final class Client: @unchecked Sendable {
         let connection: NWConnection
         let isLoopback: Bool
         var isAuthenticated: Bool
@@ -53,10 +60,13 @@ final class DashServer {
         }
     }
 
-    init(port: UInt16 = DashServer.defaultPort, pairingToken: String, actionStore: ActionStore) {
+    init(port: UInt16 = DashServer.defaultPort, pairingToken: String, actionStore: ActionStore,
+         onListeningChanged: @escaping ListeningHandler, onClientsChanged: @escaping ClientsHandler) {
         self.port = port
         self.pairingToken = pairingToken
         self.actionStore = actionStore
+        self.onListeningChanged = onListeningChanged
+        self.onClientsChanged = onClientsChanged
     }
 
     // MARK: - Lifecycle
@@ -96,13 +106,13 @@ final class DashServer {
     }
 
     /// Re-reads actions.json and sends the new button list to every phone.
-    func reloadActions(completion: @escaping (String?) -> Void) {
+    func reloadActions(completion: @escaping @MainActor @Sendable (String?) -> Void) {
         queue.async { [self] in
             let error = actionStore.reload()
             for client in clients.values where client.isAuthenticated {
                 sendHello(to: client)
             }
-            DispatchQueue.main.async { completion(error) }
+            Task { @MainActor in completion(error) }
         }
     }
 
@@ -199,9 +209,10 @@ final class DashServer {
                 return
             }
             actionRunner.run(action) { [weak self] outcome in
-                self?.queue.async {
-                    self?.send(ActionResultMessage(id: actionID, ok: outcome.ok, message: outcome.message),
-                               to: client)
+                guard let self else { return }
+                self.queue.async {
+                    self.send(ActionResultMessage(id: actionID, ok: outcome.ok, message: outcome.message),
+                              to: client)
                 }
             }
 
@@ -220,12 +231,12 @@ final class DashServer {
         send(hello, to: client)
     }
 
-    private func send<T: Encodable>(_ message: T, to client: Client, then completion: (() -> Void)? = nil) {
+    private func send<T: Encodable>(_ message: T, to client: Client, then completion: (@Sendable () -> Void)? = nil) {
         guard let data = MessageCoder.encode(message) else { completion?(); return }
         send(data, to: client, then: completion)
     }
 
-    private func send(_ data: Data, to client: Client, then completion: (() -> Void)? = nil) {
+    private func send(_ data: Data, to client: Client, then completion: (@Sendable () -> Void)? = nil) {
         let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
         let context = NWConnection.ContentContext(identifier: "text", metadata: [metadata])
         client.connection.send(content: data, contentContext: context, isComplete: true,
@@ -252,7 +263,8 @@ final class DashServer {
         let summaries = authenticated.map {
             ClientSummary(id: ObjectIdentifier($0), label: $0.isLoopback ? "USB" : $0.label, isUSB: $0.isLoopback)
         }
-        DispatchQueue.main.async { [weak self] in self?.onClientsChanged?(summaries) }
+        let handler = onClientsChanged
+        Task { @MainActor in handler(summaries) }
     }
 
     private func startStatsTimerIfNeeded() {
@@ -280,7 +292,8 @@ final class DashServer {
     // MARK: - Helpers
 
     private func notifyListening(_ listening: Bool, error: String?) {
-        DispatchQueue.main.async { [weak self] in self?.onListeningChanged?(listening, error) }
+        let handler = onListeningChanged
+        Task { @MainActor in handler(listening, error) }
     }
 
     private static func isTextFrame(_ context: NWConnection.ContentContext?) -> Bool {

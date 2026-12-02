@@ -7,7 +7,7 @@
 
 import Foundation
 
-final class PowerSampler {
+nonisolated final class PowerSampler {
     private typealias CopyChannelsInGroup = @convention(c)
         (CFString?, CFString?, UInt64, UInt64, UInt64) -> Unmanaged<CFMutableDictionary>?
     private typealias CreateSubscription = @convention(c)

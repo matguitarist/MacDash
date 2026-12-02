@@ -3,7 +3,7 @@
 
 import Foundation
 
-final class DiskSampler {
+nonisolated final class DiskSampler {
     private let resourceKeys: [URLResourceKey] = [
         .volumeNameKey,
         .volumeTotalCapacityKey,

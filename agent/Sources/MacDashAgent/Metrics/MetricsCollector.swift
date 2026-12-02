@@ -3,7 +3,7 @@
 
 import Foundation
 
-final class MetricsCollector {
+nonisolated final class MetricsCollector {
     private let cpuSampler = CPUSampler()
     private let memorySampler = MemorySampler()
     private let gpuSampler = GPUSampler()

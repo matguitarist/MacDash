@@ -114,7 +114,7 @@ The phone only ever sends an **action ID**. What the action does is defined in `
   { "id": "terminal", "title": "Terminal", "icon": "terminal", "kind": "openApp", "value": "com.apple.Terminal" },
   { "id": "github", "title": "GitHub", "icon": "web", "kind": "openURL", "value": "https://github.com" },
   { "id": "focus", "title": "Focus", "icon": "app", "kind": "shortcut", "value": "Turn On Focus" },
-  { "id": "screenshot", "title": "Screenshot", "icon": "screenshot", "kind": "keys", "value": "cmd+shift+4" },
+  { "id": "screenshot", "title": "Screenshot", "icon": "screenshot", "kind": "keys", "value": "f13" },
   { "id": "play-pause", "title": "Play/Pause", "icon": "play", "kind": "media", "value": "playPause" },
   { "id": "display-off", "title": "Display Off", "icon": "monitor", "kind": "shell", "value": "pmset displaysleepnow" }
 ]
@@ -125,7 +125,7 @@ The phone only ever sends an **action ID**. What the action does is defined in `
 | `openApp` | Bundle ID (`com.apple.Terminal`) or absolute `.app` path |
 | `openURL` | Any URL, including app schemes (`obsidian://…`) |
 | `shortcut` | Name of a Shortcuts.app shortcut |
-| `keys` | Combo like `cmd+shift+4`, `ctrl+up`, `f5`. Modifiers: `cmd`, `shift`, `alt`/`opt`, `ctrl`, `fn` |
+| `keys` | Combo like `cmd+shift+4`, `ctrl+up`, `f5`, `f13` (F13–F20; `printscreen` = F13). Modifiers: `cmd`, `shift`, `alt`/`opt`, `ctrl`, `fn` |
 | `media` | `playPause`, `next`, `previous`, `volumeUp`, `volumeDown`, `mute` |
 | `shell` | Command run with `/bin/zsh -lc` |
 

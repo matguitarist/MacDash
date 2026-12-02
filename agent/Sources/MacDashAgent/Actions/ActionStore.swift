@@ -4,8 +4,9 @@
 // "Reload Actions" in the menu bar to push the new buttons to the phone.
 
 import Foundation
+import os
 
-enum ActionKind: String, Codable {
+nonisolated enum ActionKind: String, Codable, Sendable {
     /// value = bundle ID ("com.apple.Terminal") or an absolute .app path
     case openApp
     /// value = any URL ("https://…", "obsidian://…")
@@ -20,7 +21,7 @@ enum ActionKind: String, Codable {
     case shell
 }
 
-struct DashAction: Codable, Identifiable {
+nonisolated struct DashAction: Codable, Identifiable, Sendable {
     let id: String
     let title: String
     /// Icon hint for the phone (see PROTOCOL.md for known names).
@@ -31,8 +32,11 @@ struct DashAction: Codable, Identifiable {
     var info: ActionInfo { ActionInfo(id: id, title: title, icon: icon) }
 }
 
-final class ActionStore {
-    private(set) var actions: [DashAction] = []
+/// Read by the server's queue, reloaded from the menu bar: the list sits behind a lock.
+nonisolated final class ActionStore: Sendable {
+    private let state = OSAllocatedUnfairLock<[DashAction]>(initialState: [])
+
+    var actions: [DashAction] { state.withLock { $0 } }
 
     static var configURL: URL {
         let supportDirectory = FileManager.default.urls(for: .applicationSupportDirectory,
@@ -49,16 +53,17 @@ final class ActionStore {
         }
         do {
             let data = try Data(contentsOf: url)
-            actions = try JSONDecoder().decode([DashAction].self, from: data)
+            let decoded = try JSONDecoder().decode([DashAction].self, from: data)
+            state.withLock { $0 = decoded }
             return nil
         } catch {
-            actions = Self.defaultActions
+            state.withLock { $0 = Self.defaultActions }
             return "actions.json: \(error.localizedDescription)"
         }
     }
 
     func action(withID id: String) -> DashAction? {
-        actions.first { $0.id == id }
+        state.withLock { actions in actions.first { $0.id == id } }
     }
 
     private func writeDefaults(to url: URL) {
@@ -80,7 +85,8 @@ final class ActionStore {
         DashAction(id: "terminal", title: "Terminal", icon: "terminal", kind: .openApp, value: "com.apple.Terminal"),
         DashAction(id: "activity-monitor", title: "Activity", icon: "monitor", kind: .openApp,
                    value: "com.apple.ActivityMonitor"),
-        DashAction(id: "screenshot", title: "Screenshot", icon: "screenshot", kind: .keys, value: "cmd+shift+4"),
+        // F13: the Print Screen key, which Vorssaint's screenshot tool uses.
+        DashAction(id: "screenshot", title: "Screenshot", icon: "screenshot", kind: .keys, value: "f13"),
         DashAction(id: "mission-control", title: "Mission Ctrl", icon: "windows", kind: .keys, value: "ctrl+up"),
         DashAction(id: "lock", title: "Lock", icon: "lock", kind: .keys, value: "ctrl+cmd+q"),
     ]

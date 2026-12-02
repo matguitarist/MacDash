@@ -4,9 +4,9 @@
 import Darwin
 import Foundation
 
-final class MemorySampler {
+nonisolated final class MemorySampler {
     private let totalBytes = ProcessInfo.processInfo.physicalMemory
-    private let pageSize = UInt64(vm_kernel_page_size)
+    private let pageSize = UInt64(getpagesize())
 
     func sample() -> MemoryStats {
         var stats = vm_statistics64_data_t()
