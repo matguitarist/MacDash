@@ -32,6 +32,10 @@ struct StatsMessage: Encodable {
     let gpu: GPUStats?
     let network: NetworkStats
     let disks: [DiskStats]
+    /// Added in agent 0.2.0. Omitted when the Mac has no readable sensors.
+    let thermal: ThermalStats?
+    /// Added in agent 0.2.0. Omitted when the Mac reports no power.
+    let power: PowerStats?
 }
 
 struct CPUStats: Encodable {
@@ -64,6 +68,22 @@ struct DiskStats: Encodable {
     let name: String
     let usedBytes: UInt64
     let totalBytes: UInt64
+}
+
+struct ThermalStats: Encodable {
+    /// Hottest on-die sensor of the Apple silicon chip, °C.
+    let socCelsius: Double?
+    /// SSD (NAND) temperature, °C.
+    let ssdCelsius: Double?
+    /// macOS thermal pressure: "nominal", "fair", "serious" or "critical".
+    let state: String
+}
+
+struct PowerStats: Encodable {
+    /// Whole-Mac power draw (SMC PSTR), watts.
+    let systemWatts: Double?
+    /// GPU power (IOReport "GPU Energy"), watts.
+    let gpuWatts: Double?
 }
 
 struct ActionResultMessage: Encodable {

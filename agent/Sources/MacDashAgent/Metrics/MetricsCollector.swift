@@ -9,6 +9,8 @@ final class MetricsCollector {
     private let gpuSampler = GPUSampler()
     private let networkSampler = NetworkSampler()
     private let diskSampler = DiskSampler()
+    private let temperatureSampler = TemperatureSampler()
+    private let powerSampler = PowerSampler()
 
     /// Disks are refreshed every N samples (≈10 s at the default 1 s interval).
     private let diskRefreshInterval = 10
@@ -27,6 +29,8 @@ final class MetricsCollector {
                             memory: memorySampler.sample(),
                             gpu: gpuSampler.sample(),
                             network: networkSampler.sample(),
-                            disks: cachedDisks)
+                            disks: cachedDisks,
+                            thermal: temperatureSampler.sample(),
+                            power: powerSampler.sample())
     }
 }

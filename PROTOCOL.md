@@ -49,7 +49,7 @@ Sent once after authentication, and again whenever actions are reloaded.
 ```
 
 ### `stats`
-Sent every second. `gpu` is omitted if the Mac doesn't report it.
+Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't report them (Intel Macs have no `thermal` sensors here); any field inside `thermal` and `power` can be missing too. `thermal` and `power` were added in agent 0.2.0 without bumping `protocolVersion`: older panels ignore them.
 
 ```json
 {
@@ -61,7 +61,9 @@ Sent every second. `gpu` is omitted if the Mac doesn't report it.
   "gpu":     { "utilization": 7 },
   "network": { "receivedBytesPerSecond": 125000, "sentBytesPerSecond": 9000,
                "localAddress": "192.168.1.20" },
-  "disks":   [ { "name": "Macintosh HD", "usedBytes": 150000000000, "totalBytes": 494000000000 } ]
+  "disks":   [ { "name": "Macintosh HD", "usedBytes": 150000000000, "totalBytes": 494000000000 } ],
+  "thermal": { "socCelsius": 54.9, "ssdCelsius": 43, "state": "nominal" },
+  "power":   { "systemWatts": 31.2, "gpuWatts": 0.36 }
 }
 ```
 
@@ -72,6 +74,11 @@ Sent every second. `gpu` is omitted if the Mac doesn't report it.
 | `memory.swapUsedBytes` | `sysctl vm.swapusage` |
 | `gpu.utilization` | IORegistry `IOAccelerator` → `PerformanceStatistics` → `Device Utilization %` |
 | `network` | `getifaddrs` byte counters on `en*` interfaces |
+| `thermal.socCelsius` | Hottest on-die sensor of the Apple silicon chip (HID event system, sensors named `PMU tdie*`). The names don't say which sensor is CPU or GPU, so only the chip is reported |
+| `thermal.ssdCelsius` | HID sensor `NAND CH0 temp` |
+| `thermal.state` | `ProcessInfo.thermalState`: `nominal`, `fair`, `serious`, `critical` |
+| `power.systemWatts` | SMC key `PSTR`: the whole Mac's DC input |
+| `power.gpuWatts` | IOReport `Energy Model` → `GPU Energy`, as a delta between samples (missing in the first one). The CPU counters in that group read 0 on M4, so CPU power isn't sent |
 | `disks` | Local, browsable volumes; free = "available for important usage" (Finder's number). Refreshed every ~10 s |
 
 ### `actionResult`

@@ -19,7 +19,7 @@ struct ClientSummary: Identifiable, Equatable {
 final class DashServer {
     static let defaultPort: UInt16 = 8765
     static let bonjourType = "_macdash._tcp"
-    static let agentVersion = "0.1.0"
+    static let agentVersion = "0.2.0"
 
     /// Called on the main queue whenever something the menu bar shows changes.
     var onListeningChanged: ((Bool, String?) -> Void)?
