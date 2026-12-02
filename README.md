@@ -80,7 +80,7 @@ Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/ac
 
 ## Status (v0.1)
 
-**Built and checked (2026-12-01):** the agent builds clean (`swift build`, `build-agent-app.sh`); the panel builds with no Kotlin warnings (JDK 21, `./gradlew :app:assembleDebug`). The agent was tested over the real protocol, over loopback and over the LAN with no token, a wrong token, and the right one. The panel has not been run on a phone yet.
+**Built and checked (2026-12-01):** the agent builds clean (`swift build`, `build-agent-app.sh`); the panel builds with no Kotlin warnings (JDK 21, `./gradlew :app:assembleDebug`). The agent was tested over the real protocol, over loopback and over the LAN with no token, a wrong token, and the right one. The panel was run on a Pixel 7 Pro over USB: live stats, Bonjour discovery, auto-reconnect, and action buttons (success flash) all work.
 
 **Features:**
 - CPU total + per core, memory (Activity Monitor's definition) + swap, GPU utilization, network up/down (Mbps), disk free per volume

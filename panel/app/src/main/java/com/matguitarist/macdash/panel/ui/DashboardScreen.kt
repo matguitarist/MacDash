@@ -158,13 +158,27 @@ private fun BigValue(text: String, color: Color) {
     Text(text, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = color)
 }
 
+/**
+ * The big number with its details to the right, bottom-aligned. Keeping the
+ * details beside the value (not under it) leaves the tile's height to the
+ * sparkline; stacked, they were cut off in landscape on a 6.7" phone.
+ */
+@Composable
+private fun ValueRow(text: String, color: Color, trailing: @Composable () -> Unit = {}) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        BigValue(text, color)
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.weight(1f).padding(bottom = 6.dp)) { trailing() }
+    }
+}
+
 @Composable
 private fun CpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
     Tile("CPU", modifier) {
-        BigValue(Format.percent(stats.cpu.total), CpuColor)
+        ValueRow(Format.percent(stats.cpu.total), CpuColor) {
+            CoreBars(stats.cpu.cores, CpuColor, Modifier.fillMaxWidth().height(26.dp))
+        }
         Sparkline(history.cpu, CpuColor, Modifier.fillMaxWidth().weight(1f))
-        Spacer(Modifier.height(6.dp))
-        CoreBars(stats.cpu.cores, CpuColor, Modifier.fillMaxWidth().height(18.dp))
     }
 }
 
@@ -185,12 +199,14 @@ private fun GpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifi
 private fun MemoryTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
     val memory = stats.memory
     Tile("Memory", modifier) {
-        BigValue(Format.bytes(memory.usedBytes), MemoryColor)
-        Text(
-            "of ${Format.bytes(memory.totalBytes)} · swap ${Format.bytes(memory.swapUsedBytes)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        ValueRow(Format.bytes(memory.usedBytes), MemoryColor) {
+            Column {
+                Text("of ${Format.bytes(memory.totalBytes)}", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text("swap ${Format.bytes(memory.swapUsedBytes)}", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
         Sparkline(history.memory, MemoryColor, Modifier.fillMaxWidth().weight(1f))
     }
 }
