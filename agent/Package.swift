@@ -15,6 +15,11 @@ let package = Package(
                 // with `nonisolated` and run on the server's queue.
                 .defaultIsolation(MainActor.self),
             ]
-        )
+        ),
+        .testTarget(
+            name: "MacDashAgentTests",
+            dependencies: ["MacDashAgent"],
+            path: "Tests/MacDashAgentTests"
+        ),
     ]
 )
