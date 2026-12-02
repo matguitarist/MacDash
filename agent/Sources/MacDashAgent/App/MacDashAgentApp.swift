@@ -13,6 +13,12 @@ struct MacDashAgentApp: App {
             MenuContentView(controller: controller)
         }
         .menuBarExtraStyle(.window)
+
+        Window(String(localized: "Actions"), id: ActionsEditor.windowID) {
+            ActionsEditor(controller: controller)
+        }
+        .defaultSize(width: 720, height: 480)
+        .windowResizability(.contentMinSize)
     }
 }
 

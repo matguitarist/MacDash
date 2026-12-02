@@ -115,6 +115,12 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun moveActions(ids: List<String>) {
+        if (!client.reorderActions(ids)) {
+            _messages.tryEmit(getApplication<Application>().getString(R.string.not_connected))
+        }
+    }
+
     private fun showFeedback(actionId: String, ok: Boolean) {
         _actionFeedback.update { it + (actionId to ok) }
         viewModelScope.launch {
@@ -136,6 +142,9 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
             "Malformed message" -> R.string.agent_malformed
             "Unknown action" -> R.string.agent_unknown_action
             "Accessibility permission needed" -> R.string.agent_accessibility
+            "Couldn't move the button" -> R.string.agent_move_failed
+            // An agent before 0.4.0 can't save a new order.
+            "Unknown message type: reorderActions" -> R.string.agent_update_to_move
             else -> return message
         }
         return getApplication<Application>().getString(id)

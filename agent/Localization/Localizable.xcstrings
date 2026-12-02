@@ -1,12 +1,72 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Actions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        }
+      }
+    },
+    "Add Action": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une action"
+          }
+        }
+      }
+    },
+    "Add a button to the phone panel": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un bouton au panneau du téléphone"
+          }
+        }
+      }
+    },
+    "Add, change and reorder the buttons on the phone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter, modifier et réordonner les boutons du téléphone"
+          }
+        }
+      }
+    },
     "Allow MacDash Agent in System Settings › Login Items.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Autorisez MacDash Agent dans Réglages Système › Ouverture et extensions."
+          }
+        }
+      }
+    },
+    "Any link, including app links such as obsidian://.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "N’importe quel lien, y compris les liens d’app comme obsidian://."
+          }
+        }
+      }
+    },
+    "App": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
           }
         }
       }
@@ -21,12 +81,142 @@
         }
       }
     },
+    "Choose": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir"
+          }
+        }
+      }
+    },
+    "Choose a Shortcut": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un raccourci"
+          }
+        }
+      }
+    },
+    "Choose a button on the left, or add one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez un bouton à gauche, ou ajoutez-en un."
+          }
+        }
+      }
+    },
+    "Choose…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir…"
+          }
+        }
+      }
+    },
+    "Command": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commande"
+          }
+        }
+      }
+    },
     "Connected panels": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Panneaux connectés"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
+    "Delete Action": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l’action"
+          }
+        }
+      }
+    },
+    "Display": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écran"
+          }
+        }
+      }
+    },
+    "Does": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fait"
+          }
+        }
+      }
+    },
+    "Drag to change the order on the phone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez pour changer l’ordre sur le téléphone."
+          }
+        }
+      }
+    },
+    "Duplicate": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dupliquer"
+          }
+        }
+      }
+    },
+    "Duplicate Action": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dupliquer l’action"
           }
         }
       }
@@ -41,12 +231,62 @@
         }
       }
     },
+    "Failed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec"
+          }
+        }
+      }
+    },
     "Grant Accessibility (for keys & media)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Autoriser l’accessibilité (touches)"
+          }
+        }
+      }
+    },
+    "Icon": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icône"
+          }
+        }
+      }
+    },
+    "Key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche"
+          }
+        }
+      }
+    },
+    "Keys": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touches"
+          }
+        }
+      }
+    },
+    "Link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lien"
           }
         }
       }
@@ -61,12 +301,102 @@
         }
       }
     },
+    "Lock": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouiller"
+          }
+        }
+      }
+    },
+    "Media Key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche multimédia"
+          }
+        }
+      }
+    },
+    "Move Action": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer l’action"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muet"
+          }
+        }
+      }
+    },
+    "Name in the Shortcuts app": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom dans l’app Raccourcis"
+          }
+        }
+      }
+    },
+    "New Action": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle action"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivant"
+          }
+        }
+      }
+    },
+    "No Action Selected": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune action sélectionnée"
+          }
+        }
+      }
+    },
     "None": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Aucun"
+          }
+        }
+      }
+    },
+    "Not found": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introuvable"
           }
         }
       }
@@ -81,12 +411,142 @@
         }
       }
     },
+    "Open a Link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir un lien"
+          }
+        }
+      }
+    },
+    "Open an App": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir une app"
+          }
+        }
+      }
+    },
     "Open at Login": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir avec la session"
+          }
+        }
+      }
+    },
+    "Open the Terminal": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir le terminal"
+          }
+        }
+      }
+    },
+    "Opens": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre"
+          }
+        }
+      }
+    },
+    "Opens the app, or brings it forward if it's already open.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre l’app, ou l’affiche au premier plan si elle est déjà ouverte."
+          }
+        }
+      }
+    },
+    "Opens the terminal chosen in the MacDash menu.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre le terminal choisi dans le menu MacDash."
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture"
+          }
+        }
+      }
+    },
+    "Play/Pause": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture/Pause"
+          }
+        }
+      }
+    },
+    "Press Keys": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyer sur des touches"
+          }
+        }
+      }
+    },
+    "Press the Keys…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez sur les touches…"
+          }
+        }
+      }
+    },
+    "Press the keys to send, or Escape to cancel": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez sur les touches à envoyer, ou sur Échap pour annuler"
+          }
+        }
+      }
+    },
+    "Presses the keys on this Mac. Needs Accessibility permission.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuie sur les touches sur ce Mac. Nécessite l’autorisation d’accessibilité."
+          }
+        }
+      }
+    },
+    "Previous": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Précédent"
           }
         }
       }
@@ -101,12 +561,82 @@
         }
       }
     },
-    "Reload Actions": {
+    "Record Keys": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recharger"
+            "value": "Enregistrer les touches"
+          }
+        }
+      }
+    },
+    "Run a Command": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancer une commande"
+          }
+        }
+      }
+    },
+    "Run a Shortcut": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancer un raccourci"
+          }
+        }
+      }
+    },
+    "Run on This Mac": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancer sur ce Mac"
+          }
+        }
+      }
+    },
+    "Runs a shortcut from the Shortcuts app.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lance un raccourci de l’app Raccourcis."
+          }
+        }
+      }
+    },
+    "Runs with zsh on this Mac. The phone only sends which button was tapped, never the command.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’exécute avec zsh sur ce Mac. Le téléphone n’envoie que le bouton touché, jamais la commande."
+          }
+        }
+      }
+    },
+    "Same as the media keys on a Mac keyboard. Needs Accessibility permission.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comme les touches multimédias d’un clavier Mac. Nécessite l’autorisation d’accessibilité."
+          }
+        }
+      }
+    },
+    "Screenshot": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture d’écran"
           }
         }
       }
@@ -121,12 +651,72 @@
         }
       }
     },
+    "Shortcut": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourci"
+          }
+        }
+      }
+    },
+    "Show actions.json in Finder": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher actions.json dans le Finder"
+          }
+        }
+      }
+    },
+    "Show the file these buttons are saved in": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le fichier où ces boutons sont enregistrés"
+          }
+        }
+      }
+    },
+    "Shown under the button": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiché sous le bouton"
+          }
+        }
+      }
+    },
     "Start MacDash Agent when you log in, so the panel reconnects after a restart.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Lancer MacDash Agent à l’ouverture de session, pour que le panneau se reconnecte après un redémarrage."
+          }
+        }
+      }
+    },
+    "Tap": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toucher"
+          }
+        }
+      }
+    },
+    "Terminal": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
           }
         }
       }
@@ -151,6 +741,26 @@
         }
       }
     },
+    "Title": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titre"
+          }
+        }
+      }
+    },
+    "Try the button here, the way the phone runs it": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayez le bouton ici, comme le téléphone le lance"
+          }
+        }
+      }
+    },
     "USB (adb reverse) doesn't need a code.": {
       "localizations": {
         "fr": {
@@ -161,12 +771,72 @@
         }
       }
     },
+    "Unknown key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche inconnue"
+          }
+        }
+      }
+    },
+    "Untitled": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans titre"
+          }
+        }
+      }
+    },
+    "Volume Down": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baisser le volume"
+          }
+        }
+      }
+    },
+    "Volume Up": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monter le volume"
+          }
+        }
+      }
+    },
+    "Web": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web"
+          }
+        }
+      }
+    },
     "Wi-Fi pairing code": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Code de jumelage Wi-Fi"
+          }
+        }
+      }
+    },
+    "Windows": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenêtres"
           }
         }
       }

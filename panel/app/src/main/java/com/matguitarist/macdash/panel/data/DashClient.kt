@@ -96,6 +96,21 @@ class DashClient(private val scope: CoroutineScope) {
         socket?.takeIf { _status.value is ConnectionStatus.Connected }
             ?.send(MessageCodec.runAction(actionId)) ?: false
 
+    /**
+     * Sends the buttons' new order and shows it at once; the Mac answers with a
+     * hello in that order, or with its own order if it refused. False if not connected.
+     */
+    fun reorderActions(ids: List<String>): Boolean {
+        val current = _hello.value ?: return false
+        val sent = socket?.takeIf { _status.value is ConnectionStatus.Connected }
+            ?.send(MessageCodec.reorderActions(ids)) ?: false
+        if (sent) {
+            val byId = current.actions.associateBy { it.id }
+            _hello.value = current.copy(actions = ids.mapNotNull { byId[it] })
+        }
+        return sent
+    }
+
     private fun open() {
         val currentTarget = target ?: return
         attempt += 1

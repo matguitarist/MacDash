@@ -84,4 +84,8 @@
     <string name="agent_malformed">The Mac didn\'t understand the panel. Update both apps.</string>
     <string name="agent_unknown_action">This button no longer exists on the Mac.</string>
     <string name="agent_accessibility">Allow MacDash Agent in Accessibility on the Mac.</string>
+    <string name="agent_move_failed">The buttons changed on the Mac. Try again.</string>
+    <string name="agent_update_to_move">Update the Mac agent to move buttons.</string>
+    <string name="action_move_earlier">Move earlier</string>
+    <string name="action_move_later">Move later</string>
 </resources>

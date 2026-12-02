@@ -13,6 +13,9 @@ final class AgentController: ObservableObject {
     @Published private(set) var serverError: String?
     @Published private(set) var clients: [ClientSummary] = []
     @Published private(set) var actionsError: String?
+    /// The phone's buttons, in order. The Actions window edits them.
+    @Published private(set) var actions: [DashAction] = []
+    private var saveTask: Task<Void, Never>?
     @Published private(set) var accessibilityGranted = AXIsProcessTrusted()
     @Published private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
     /// Why the login item isn't on, or what's still needed; nil when all is well.
@@ -34,6 +37,10 @@ final class AgentController: ObservableObject {
         },
         onClientsChanged: { [weak self] clients in
             self?.clientsChanged(clients)
+        },
+        onActionsReordered: { [weak self] actions in
+            guard let self, saveTask == nil else { return }
+            self.actions = actions
         })
     private lazy var nowPlaying = NowPlayingMonitor(box: server.nowPlayingBox)
     private lazy var claude = ClaudeMonitor(box: server.claudeBox)
@@ -52,11 +59,55 @@ final class AgentController: ObservableObject {
 
     func start() {
         actionsError = actionStore.reload()
+        actions = actionStore.actions
         server.start()
     }
 
+    /// Reads actions.json again, for changes made to the file by hand.
     func reloadActions() {
-        server.reloadActions { [weak self] error in self?.actionsError = error }
+        guard saveTask == nil else { return }
+        server.reloadActions { [weak self] error in
+            guard let self else { return }
+            actionsError = error
+            actions = actionStore.actions
+        }
+    }
+
+    /// Replaces the list and saves it after a short pause, so typing a title
+    /// doesn't rewrite the file and refresh the phone on every key.
+    func setActions(_ new: [DashAction]) {
+        actions = new
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            self?.saveActionsNow()
+        }
+    }
+
+    /// The same, as one step people can undo (add, delete, move).
+    func setActions(_ new: [DashAction], undoManager: UndoManager?, actionName: String) {
+        let old = actions
+        setActions(new)
+        let manager = undoManager
+        manager?.registerUndo(withTarget: self) { controller in
+            MainActor.assumeIsolated {
+                controller.setActions(old, undoManager: manager, actionName: actionName)
+            }
+        }
+        manager?.setActionName(actionName)
+    }
+
+    func saveActionsNow() {
+        saveTask?.cancel()
+        saveTask = nil
+        server.saveActions(actions) { [weak self] error in self?.actionsError = error }
+    }
+
+    func runHere(_ action: DashAction) async -> ActionOutcome {
+        await withCheckedContinuation { continuation in
+            server.run(action) { continuation.resume(returning: $0) }
+        }
     }
 
     func revealActionsFile() {

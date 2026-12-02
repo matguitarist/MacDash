@@ -168,6 +168,8 @@ nonisolated struct IncomingEnvelope: Decodable {
     let token: String?
     /// `runAction`: the action ID to run.
     let id: String?
+    /// `reorderActions`: every action ID, in the new order.
+    let ids: [String]?
 }
 
 // MARK: - Encoding helper

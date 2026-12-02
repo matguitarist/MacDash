@@ -105,6 +105,7 @@ private fun PanelApp(viewModel: PanelViewModel) {
                             history = history,
                             actionFeedback = feedback,
                             onRunAction = viewModel::runAction,
+                            onMoveActions = viewModel::moveActions,
                             onDisconnect = viewModel::disconnect,
                         )
                         else -> ClaudeScreen(claude = stats?.claude, now = stats?.timestamp ?: System.currentTimeMillis())

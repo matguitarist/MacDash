@@ -16,6 +16,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cable
@@ -81,6 +94,7 @@ fun DashboardScreen(
     history: StatsHistory,
     actionFeedback: Map<String, Boolean>,
     onRunAction: (String) -> Unit,
+    onMoveActions: (List<String>) -> Unit,
     onDisconnect: () -> Unit,
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -97,11 +111,11 @@ fun DashboardScreen(
         if (isLandscape) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatsGrid(stats, history, Modifier.weight(2f))
-                ActionsGrid(hello.actions, actionFeedback, onRunAction, columns = 3, modifier = Modifier.weight(1f))
+                ActionsGrid(hello.actions, actionFeedback, onRunAction, onMoveActions, columns = 3, modifier = Modifier.weight(1f))
             }
         } else {
             StatsGrid(stats, history, Modifier.weight(1.4f))
-            ActionsGrid(hello.actions, actionFeedback, onRunAction, columns = 4, modifier = Modifier.weight(1f))
+            ActionsGrid(hello.actions, actionFeedback, onRunAction, onMoveActions, columns = 4, modifier = Modifier.weight(1f))
         }
     }
     }
@@ -363,11 +377,16 @@ private fun DisksTile(stats: StatsMessage, modifier: Modifier) {
     }
 }
 
+/**
+ * The Mac's buttons. Hold one, then drag it to a new place: the others make room,
+ * and the new order is saved on the Mac when the finger lifts.
+ */
 @Composable
 private fun ActionsGrid(
     actions: List<ActionInfo>,
     feedback: Map<String, Boolean>,
     onRunAction: (String) -> Unit,
+    onMoveActions: (List<String>) -> Unit,
     columns: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -375,18 +394,118 @@ private fun ActionsGrid(
         Placeholder(stringResource(R.string.no_actions), modifier)
         return
     }
+    val gridState = rememberLazyGridState()
+    val haptics = LocalHapticFeedback.current
+    var order by remember(actions) { mutableStateOf(actions) }
+    var draggedId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    // Where the dragged button will be once the grid has laid out the last swap.
+    var expectedOffset by remember { mutableStateOf<IntOffset?>(null) }
+
+    fun finish(save: Boolean) {
+        val ids = order.map { it.id }
+        if (save && ids != actions.map { it.id }) onMoveActions(ids) else order = actions
+        draggedId = null
+        dragOffset = Offset.Zero
+        expectedOffset = null
+    }
+
+    fun move(from: Int, to: Int) {
+        order = order.toMutableList().apply { add(to, removeAt(from)) }
+        onMoveActions(order.map { it.id })
+    }
+
+    fun dragBy(delta: Offset) {
+        val id = draggedId ?: return
+        dragOffset += delta
+        val items = gridState.layoutInfo.visibleItemsInfo
+        val current = items.firstOrNull { it.key == id } ?: return
+        if (expectedOffset != null && current.offset != expectedOffset) return
+        expectedOffset = null
+        val center = Offset(
+            current.offset.x + current.size.width / 2f + dragOffset.x,
+            current.offset.y + current.size.height / 2f + dragOffset.y,
+        )
+        val target = items.firstOrNull {
+            it.key != id &&
+                center.x >= it.offset.x && center.x <= it.offset.x + it.size.width &&
+                center.y >= it.offset.y && center.y <= it.offset.y + it.size.height
+        } ?: return
+        val from = order.indexOfFirst { it.id == id }
+        val to = order.indexOfFirst { it.id == target.key }
+        if (from < 0 || to < 0) return
+        order = order.toMutableList().apply { add(to, removeAt(from)) }
+        // The button jumps to the target's slot: keep it under the finger.
+        dragOffset += Offset((current.offset.x - target.offset.x).toFloat(), (current.offset.y - target.offset.y).toFloat())
+        expectedOffset = target.offset
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+
+    fun startAt(position: Offset) {
+        val item = gridState.layoutInfo.visibleItemsInfo.firstOrNull {
+            position.x >= it.offset.x && position.x <= it.offset.x + it.size.width &&
+                position.y >= it.offset.y && position.y <= it.offset.y + it.size.height
+        } ?: return
+        draggedId = item.key as? String
+        dragOffset = Offset.Zero
+        expectedOffset = null
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
+    // The gesture below starts once; these always reach the latest state.
+    val onStart by rememberUpdatedState(::startAt)
+    val onDrag by rememberUpdatedState(::dragBy)
+    val onEnd by rememberUpdatedState(::finish)
+
+    val moveEarlier = stringResource(R.string.action_move_earlier)
+    val moveLater = stringResource(R.string.action_move_later)
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
-        modifier = modifier,
+        state = gridState,
+        // Positions here are the grid's, which stay put while a button moves under the finger.
+        modifier = modifier.pointerInput(Unit) {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { onStart(it) },
+                onDrag = { change, amount ->
+                    change.consume()
+                    onDrag(amount)
+                },
+                onDragEnd = { onEnd(true) },
+                onDragCancel = { onEnd(false) },
+            )
+        },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(actions, key = { it.id }) { action ->
+        items(order, key = { it.id }) { action ->
+            val dragging = action.id == draggedId
+            val index = order.indexOf(action)
             ActionButton(
                 action = action,
                 feedback = feedback[action.id],
                 onClick = { onRunAction(action.id) },
-                modifier = Modifier.height(76.dp),
+                lifted = dragging,
+                modifier = Modifier
+                    .height(76.dp)
+                    .then(
+                        if (dragging) {
+                            Modifier.zIndex(1f).graphicsLayer {
+                                translationX = dragOffset.x
+                                translationY = dragOffset.y
+                            }
+                        } else {
+                            Modifier.animateItem()
+                        },
+                    )
+                    // TalkBack can't drag: the same move as two actions on each button.
+                    .semantics {
+                        customActions = listOfNotNull(
+                            CustomAccessibilityAction(moveEarlier) { move(index, index - 1); true }
+                                .takeIf { index > 0 },
+                            CustomAccessibilityAction(moveLater) { move(index, index + 1); true }
+                                .takeIf { index < order.lastIndex },
+                        )
+                    },
             )
         }
     }

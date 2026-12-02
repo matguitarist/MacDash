@@ -4,6 +4,7 @@ import SwiftUI
 
 struct MenuContentView: View {
     @ObservedObject var controller: AgentController
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -104,10 +105,12 @@ struct MenuContentView: View {
                 .pickerStyle(.menu)
                 .help("The app the panel's Terminal button opens. Only terminals installed on this Mac are listed.")
             }
-            HStack {
-                Button("Edit Actions…") { controller.revealActionsFile() }
-                Button("Reload Actions") { controller.reloadActions() }
+            Button("Edit Actions…") {
+                openWindow(id: ActionsEditor.windowID)
+                // A menu bar app isn't frontmost: bring the window forward.
+                NSApp.activate()
             }
+            .help("Add, change and reorder the buttons on the phone")
             if let error = controller.actionsError {
                 Text(error).font(.caption).foregroundStyle(.red)
             }

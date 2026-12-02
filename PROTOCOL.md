@@ -117,9 +117,16 @@ Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't r
 
 The phone only ever sends an **action ID**. What the action does is defined in `actions.json` on the Mac, so a compromised phone can't run arbitrary commands.
 
+### `reorderActions` (agent 0.4.0)
+```json
+{ "type": "reorderActions", "ids": ["next", "play-pause", "previous"] }
+```
+
+Sent when a button is held and dragged to a new place. `ids` must be exactly the current action IDs in a new order: the phone can move buttons, never add, remove or change one. The agent saves the order to `actions.json` and sends `hello` to every phone. If the IDs don't match (the list changed on the Mac meanwhile), it answers `error` "Couldn't move the button" and sends `hello` with its own order. Agents before 0.4.0 answer "Unknown message type: reorderActions".
+
 ## Actions file
 
-`~/Library/Application Support/MacDash/actions.json` (created with defaults on first launch). After editing, choose **Reload Actions** in the menu bar.
+`~/Library/Application Support/MacDash/actions.json` (created with defaults on first launch). Edit it in the agent's **Actions** window (menu bar › Edit Actions…), which saves every change and updates the phone at once. Changes made to the file by hand are read when that window opens.
 
 ```json
 [

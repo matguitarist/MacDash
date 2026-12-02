@@ -22,15 +22,18 @@ nonisolated struct ClientSummary: Identifiable, Equatable, Sendable {
 nonisolated final class DashServer: @unchecked Sendable {
     static let defaultPort: UInt16 = 8765
     static let bonjourType = "_macdash._tcp"
-    static let agentVersion = "0.3.0"
+    static let agentVersion = "0.4.0"
 
     typealias ListeningHandler = @MainActor @Sendable (_ listening: Bool, _ error: String?) -> Void
     typealias ClientsHandler = @MainActor @Sendable ([ClientSummary]) -> Void
+    typealias ActionsHandler = @MainActor @Sendable ([DashAction]) -> Void
 
     /// Called on the main actor whenever something the menu bar shows changes.
     /// Set once at init, so the queue never reads a value the UI is writing.
     private let onListeningChanged: ListeningHandler
     private let onClientsChanged: ClientsHandler
+    /// A phone reordered the buttons.
+    private let onActionsReordered: ActionsHandler
 
     private let port: UInt16
     private let pairingToken: String
@@ -64,12 +67,14 @@ nonisolated final class DashServer: @unchecked Sendable {
     }
 
     init(port: UInt16 = DashServer.defaultPort, pairingToken: String, actionStore: ActionStore,
-         onListeningChanged: @escaping ListeningHandler, onClientsChanged: @escaping ClientsHandler) {
+         onListeningChanged: @escaping ListeningHandler, onClientsChanged: @escaping ClientsHandler,
+         onActionsReordered: @escaping ActionsHandler) {
         self.port = port
         self.pairingToken = pairingToken
         self.actionStore = actionStore
         self.onListeningChanged = onListeningChanged
         self.onClientsChanged = onClientsChanged
+        self.onActionsReordered = onActionsReordered
     }
 
     // MARK: - Lifecycle
@@ -112,10 +117,30 @@ nonisolated final class DashServer: @unchecked Sendable {
     func reloadActions(completion: @escaping @MainActor @Sendable (String?) -> Void) {
         queue.async { [self] in
             let error = actionStore.reload()
-            for client in clients.values where client.isAuthenticated {
-                sendHello(to: client)
-            }
+            broadcastHello()
             Task { @MainActor in completion(error) }
+        }
+    }
+
+    /// Saves the list from the Actions window and sends it to every phone.
+    func saveActions(_ actions: [DashAction], completion: @escaping @MainActor @Sendable (String?) -> Void) {
+        queue.async { [self] in
+            let error = actionStore.save(actions)
+            broadcastHello()
+            Task { @MainActor in completion(error) }
+        }
+    }
+
+    /// Runs an action from the Actions window, the same way a phone would.
+    func run(_ action: DashAction, completion: @escaping @MainActor @Sendable (ActionOutcome) -> Void) {
+        actionRunner.run(action) { outcome in
+            Task { @MainActor in completion(outcome) }
+        }
+    }
+
+    private func broadcastHello() {
+        for client in clients.values where client.isAuthenticated {
+            sendHello(to: client)
         }
     }
 
@@ -218,6 +243,18 @@ nonisolated final class DashServer: @unchecked Sendable {
                               to: client)
                 }
             }
+
+        case "reorderActions":
+            guard client.isAuthenticated else { return }
+            guard let ids = message.ids, let list = actionStore.reorder(ids) else {
+                // Out of date (the Mac changed the list meanwhile): put the phone back in step.
+                send(ErrorMessage(message: "Couldn't move the button"), to: client)
+                sendHello(to: client)
+                return
+            }
+            broadcastHello()
+            let handler = onActionsReordered
+            Task { @MainActor in handler(list) }
 
         default:
             send(ErrorMessage(message: "Unknown message type: \(message.type)"), to: client)

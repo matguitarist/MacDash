@@ -3,6 +3,8 @@ package com.matguitarist.macdash.panel.data
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -194,6 +196,11 @@ object MessageCodec {
     fun runAction(actionId: String): String = encode(buildJsonObject {
         put("type", "runAction")
         put("id", actionId)
+    })
+
+    fun reorderActions(ids: List<String>): String = encode(buildJsonObject {
+        put("type", "reorderActions")
+        put("ids", JsonArray(ids.map(::JsonPrimitive)))
     })
 
     private fun encode(message: JsonObject): String = message.toString()

@@ -41,6 +41,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -183,27 +200,63 @@ fun CoreBars(cores: List<Double>, color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Touch button for a Mac action. Flashes green/red when the agent answers. */
+/**
+ * Touch button for a Mac action. Flashes green/red when the agent answers.
+ * A tap runs it. A hold doesn't: the grid around it takes the hold to move the
+ * button ([lifted] while it does).
+ */
 @Composable
 fun ActionButton(
     action: ActionInfo,
     feedback: Boolean?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    lifted: Boolean = false,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val tap by rememberUpdatedState(onClick)
+    val scale by animateFloatAsState(if (lifted) 1.08f else 1f, label = "lift")
     val background by animateColorAsState(
         targetValue = when (feedback) {
             true -> Color(0xFF1E5631)
             false -> Color(0xFF6B1F1F)
-            null -> MaterialTheme.colorScheme.surface
+            null -> if (lifted) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
         },
         label = "actionFeedback",
     )
     Column(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                shadowElevation = if (lifted) 12.dp.toPx() else 0f
+                shape = RoundedCornerShape(16.dp)
+            }
             .clip(RoundedCornerShape(16.dp))
             .background(background)
-            .clickable(onClick = onClick)
+            .indication(interactions, ripple())
+            .semantics { role = Role.Button; onClick { tap(); true } }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val press = PressInteraction.Press(down.position)
+                    interactions.tryEmit(press)
+                    val held = awaitLongPressOrCancellation(down.id)
+                    if (held == null) {
+                        // Lifted before the hold: a tap, unless a scroll or swipe took the touch.
+                        val up = currentEvent.changes.firstOrNull { it.id == down.id }
+                        val tapped = up != null && up.changedToUp() && !up.isConsumed
+                        interactions.tryEmit(if (tapped) PressInteraction.Release(press) else PressInteraction.Cancel(press))
+                        if (tapped) {
+                            up!!.consume()
+                            tap()
+                        }
+                        return@awaitEachGesture
+                    }
+                    // Held: not a tap. The grid's own gesture moves the button.
+                    interactions.tryEmit(PressInteraction.Cancel(press))
+                }
+            }
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

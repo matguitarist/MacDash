@@ -57,6 +57,11 @@ class MessageCodecTest {
     }
 
     @Test
+    fun reorderSendsEveryIdInTheNewOrder() {
+        assertEquals("""{"type":"reorderActions","ids":["b","a"]}""", MessageCodec.reorderActions(listOf("b", "a")))
+    }
+
+    @Test
     fun paceFollowsTheClock() {
         val hour = 3_600_000L
         // 5-hour window resetting at 5 h: at 2 h, 40 % of it has gone by.
