@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the agent in release mode and wraps it in a proper .app bundle
-# (menu bar only, Bonjour declared, ad-hoc signed) in ./build/.
+# (menu bar only, Bonjour declared, signed with Developer ID when this Mac has it) in ./build/.
 # --install also copies it to /Applications and starts it from there.
 #
 # Why a bundle? Accessibility permission and Local Network prompts attach to
@@ -69,8 +69,18 @@ if [[ ! -f "$car" || -n "$(find "$project_root/Icon/AppIcon.icon" -newer "$car" 
 fi
 cp -X "$car" "$project_root/Resources/AppIcon.icns" "$app_bundle/Contents/Resources/"
 
-echo "→ Ad-hoc signing"
-codesign --force --sign - "$app_bundle"
+# Developer ID keeps the app's identity the same from one build to the next, so
+# macOS keeps its Accessibility permission. An ad-hoc signature is new every
+# build, and the permission has to be granted again each time.
+# SIGN_IDENTITY overrides the choice ("-" for ad-hoc).
+identity="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)}"
+if [[ -n "$identity" && "$identity" != "-" ]]; then
+    echo "→ Signing with $identity"
+    codesign --force --sign "$identity" "$app_bundle"
+else
+    echo "→ No Developer ID certificate: ad-hoc signing (Accessibility must be granted again after each build)"
+    codesign --force --sign - "$app_bundle"
+fi
 
 echo "✓ Done: $app_bundle"
 
