@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Builds the agent in release mode and wraps it in a proper .app bundle
+# (menu bar only, Bonjour declared, ad-hoc signed) in ./build/.
+#
+# Why a bundle? Accessibility permission and Local Network prompts attach to
+# an app identity. With `swift run` they attach to your terminal instead.
+
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+project_root="$(dirname "$script_dir")"
+agent_dir="$project_root/agent"
+build_dir="$project_root/build"
+app_name="MacDash Agent"
+app_bundle="$build_dir/$app_name.app"
+bundle_id="com.matguitarist.macdash.agent"
+
+echo "→ Building release binary"
+swift build --package-path "$agent_dir" -c release
+
+binary_path="$(swift build --package-path "$agent_dir" -c release --show-bin-path)/MacDashAgent"
+
+echo "→ Assembling $app_bundle"
+rm -rf "$app_bundle"
+mkdir -p "$app_bundle/Contents/MacOS"
+cp "$binary_path" "$app_bundle/Contents/MacOS/MacDashAgent"
+
+cat > "$app_bundle/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>            <string>$app_name</string>
+    <key>CFBundleIdentifier</key>      <string>$bundle_id</string>
+    <key>CFBundleExecutable</key>      <string>MacDashAgent</string>
+    <key>CFBundlePackageType</key>     <string>APPL</string>
+    <key>CFBundleShortVersionString</key> <string>0.1.0</string>
+    <key>CFBundleVersion</key>         <string>1</string>
+    <key>LSMinimumSystemVersion</key>  <string>14.0</string>
+    <key>LSUIElement</key>             <true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>MacDash lets your phone panel connect to this Mac over Wi-Fi.</string>
+    <key>NSBonjourServices</key>
+    <array><string>_macdash._tcp</string></array>
+</dict>
+</plist>
+PLIST
+
+echo "→ Ad-hoc signing"
+codesign --force --sign - "$app_bundle"
+
+echo "✓ Done: $app_bundle"
+echo "  Run it with: open \"$app_bundle\""

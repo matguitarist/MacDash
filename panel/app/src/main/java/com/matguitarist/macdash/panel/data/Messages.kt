@@ -1,0 +1,103 @@
+package com.matguitarist.macdash.panel.data
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+// Wire format shared with the Mac agent (agent/Sources/MacDashAgent/Protocol/Messages.swift).
+// See PROTOCOL.md. Unknown fields are ignored so the agent can add data safely.
+
+@Serializable
+data class ActionInfo(val id: String, val title: String, val icon: String)
+
+@Serializable
+data class HelloMessage(
+    val protocolVersion: Int,
+    val hostName: String,
+    val agentVersion: String,
+    val actions: List<ActionInfo>,
+)
+
+@Serializable
+data class CpuStats(val total: Double, val cores: List<Double>)
+
+@Serializable
+data class MemoryStats(
+    val usedBytes: Long,
+    val totalBytes: Long,
+    val compressedBytes: Long,
+    val swapUsedBytes: Long,
+)
+
+@Serializable
+data class GpuStats(val utilization: Double)
+
+@Serializable
+data class NetworkStats(
+    val receivedBytesPerSecond: Long,
+    val sentBytesPerSecond: Long,
+    val localAddress: String? = null,
+)
+
+@Serializable
+data class DiskStats(val name: String, val usedBytes: Long, val totalBytes: Long)
+
+@Serializable
+data class StatsMessage(
+    val timestamp: Long,
+    val cpu: CpuStats,
+    val memory: MemoryStats,
+    val gpu: GpuStats? = null,
+    val network: NetworkStats,
+    val disks: List<DiskStats> = emptyList(),
+)
+
+@Serializable
+data class ActionResultMessage(val id: String, val ok: Boolean, val message: String? = null)
+
+@Serializable
+data class ErrorMessage(val message: String)
+
+/** Everything the agent can send, after dispatching on the `type` field. */
+sealed interface AgentMessage {
+    data class Hello(val value: HelloMessage) : AgentMessage
+    data class Stats(val value: StatsMessage) : AgentMessage
+    data class ActionResult(val value: ActionResultMessage) : AgentMessage
+    data class Error(val value: ErrorMessage) : AgentMessage
+}
+
+object MessageCodec {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** Returns null for malformed JSON or message types this version doesn't know. */
+    fun decode(text: String): AgentMessage? = try {
+        val element = json.parseToJsonElement(text).jsonObject
+        when (element["type"]?.jsonPrimitive?.content) {
+            "hello" -> AgentMessage.Hello(json.decodeFromJsonElement(HelloMessage.serializer(), element))
+            "stats" -> AgentMessage.Stats(json.decodeFromJsonElement(StatsMessage.serializer(), element))
+            "actionResult" -> AgentMessage.ActionResult(
+                json.decodeFromJsonElement(ActionResultMessage.serializer(), element)
+            )
+            "error" -> AgentMessage.Error(json.decodeFromJsonElement(ErrorMessage.serializer(), element))
+            else -> null
+        }
+    } catch (exception: Exception) {
+        null
+    }
+
+    fun auth(token: String): String = encode(buildJsonObject {
+        put("type", "auth")
+        put("token", token)
+    })
+
+    fun runAction(actionId: String): String = encode(buildJsonObject {
+        put("type", "runAction")
+        put("id", actionId)
+    })
+
+    private fun encode(message: JsonObject): String = message.toString()
+}

@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Swift agent
+agent/.build/
+agent/.swiftpm/
+build/
+
+# Android panel
+panel/.gradle/
+panel/.idea/
+panel/.kotlin/
+panel/local.properties
+panel/build/
+panel/app/build/
+panel/captures/
+*.iml
+*.apk
+*.aab

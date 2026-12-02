@@ -1,0 +1,176 @@
+package com.matguitarist.macdash.panel.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cable
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.matguitarist.macdash.panel.data.ConnectionSettings
+import com.matguitarist.macdash.panel.data.ConnectionStatus
+import com.matguitarist.macdash.panel.data.ConnectionTarget
+import com.matguitarist.macdash.panel.data.DiscoveredMac
+import com.matguitarist.macdash.panel.data.MacDiscovery
+
+@Composable
+fun ConnectScreen(
+    status: ConnectionStatus,
+    discovery: MacDiscovery,
+    discoveredMacs: List<DiscoveredMac>,
+    initialTarget: ConnectionTarget?,
+    onConnect: (ConnectionTarget) -> Unit,
+    onCancel: () -> Unit,
+) {
+    // Look for Macs only while this screen is visible (multicast costs battery).
+    DisposableEffect(discovery) {
+        discovery.start()
+        onDispose { discovery.stop() }
+    }
+
+    var host by rememberSaveable { mutableStateOf(initialTarget?.takeUnless { it.isUsb }?.host ?: "") }
+    var port by rememberSaveable { mutableStateOf((initialTarget?.port ?: ConnectionSettings.DEFAULT_PORT).toString()) }
+    var token by rememberSaveable { mutableStateOf(initialTarget?.token ?: "") }
+    val portNumber = port.toIntOrNull() ?: ConnectionSettings.DEFAULT_PORT
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(Modifier.widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("MacDash", style = MaterialTheme.typography.headlineMedium)
+
+            StatusLine(status, onCancel)
+
+            // USB
+            Text("USB", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Plug the phone in and run scripts/usb-connect.sh on the Mac (adb reverse). No pairing code needed.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = { onConnect(ConnectionTarget("127.0.0.1", portNumber, token = null)) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Filled.Cable, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Connect over USB")
+            }
+
+            HorizontalDivider()
+
+            // Wi-Fi
+            Text("Wi-Fi", style = MaterialTheme.typography.titleMedium)
+            if (discoveredMacs.isEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Looking for Macs on this network…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                discoveredMacs.forEach { mac ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                host = mac.host
+                                port = mac.port.toString()
+                            }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Computer, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(mac.name)
+                            Text("${mac.host}:${mac.port}", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = host,
+                    onValueChange = { host = it.trim() },
+                    label = { Text("Mac IP or hostname") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = port,
+                    onValueChange = { port = it.filter(Char::isDigit).take(5) },
+                    label = { Text("Port") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.width(100.dp),
+                )
+            }
+            OutlinedTextField(
+                value = token,
+                onValueChange = { token = it.uppercase().take(12) },
+                label = { Text("Pairing code (shown in the Mac menu bar)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedButton(
+                onClick = { onConnect(ConnectionTarget(host, portNumber, token)) },
+                enabled = host.isNotBlank() && token.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Connect over Wi-Fi")
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusLine(status: ConnectionStatus, onCancel: () -> Unit) {
+    val text = when (status) {
+        ConnectionStatus.Idle -> return
+        is ConnectionStatus.Connecting -> "Connecting to ${status.target.url}…"
+        is ConnectionStatus.Retrying -> "Can't reach ${status.target.url} (${status.reason}). Retrying in ${status.inSeconds}s."
+        is ConnectionStatus.Connected -> "Connected to ${status.hostName}"
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.weight(1f))
+        OutlinedButton(onClick = onCancel) { Text("Stop") }
+    }
+}
