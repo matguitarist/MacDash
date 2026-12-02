@@ -1,6 +1,11 @@
 package com.matguitarist.macdash.panel.ui
 
 import android.text.format.DateUtils
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,8 +58,18 @@ fun ClaudeScreen(claude: ClaudeStats?, now: Long, modifier: Modifier = Modifier)
             Placeholder(stringResource(R.string.claude_needs_agent))
             return@Column
         }
-        claude.limits?.let { LimitsRow(it, now) }
-        TodayRow(claude)
+        // Side by side in landscape, to leave the sessions more room; stacked in portrait, where they wouldn't fit.
+        val limits = claude.limits
+        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && limits != null) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Limits get the wider share: "Ahead of pace · Resets Mon 7:00 a.m." needs it, the three token counts don't.
+                LimitsRow(limits, now, Modifier.weight(1.4f).fillMaxHeight())
+                TodayRow(claude, Modifier.weight(1f).fillMaxHeight())
+            }
+        } else {
+            limits?.let { LimitsRow(it, now, Modifier.fillMaxWidth()) }
+            TodayRow(claude, Modifier.fillMaxWidth())
+        }
         Tile(stringResource(R.string.claude_sessions), Modifier.fillMaxWidth().weight(1f)) {
             if (claude.sessions.isEmpty()) {
                 Placeholder(stringResource(R.string.claude_no_sessions))
@@ -68,12 +83,12 @@ fun ClaudeScreen(claude: ClaudeStats?, now: Long, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun LimitsRow(limits: ClaudeLimits, now: Long) {
+private fun LimitsRow(limits: ClaudeLimits, now: Long, modifier: Modifier) {
     val title = stringResource(R.string.claude_limits) + if (now - limits.readAt > STALE_LIMITS_MS) {
         " · " + stringResource(R.string.claude_limit_updated,
             DateUtils.getRelativeTimeSpanString(limits.readAt, now, DateUtils.MINUTE_IN_MILLIS))
     } else ""
-    Tile(title, Modifier.fillMaxWidth()) {
+    Tile(title, modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             LimitFigure(stringResource(R.string.claude_limit_five_hours), limits.fiveHour,
                 ClaudeLimitWindow.FIVE_HOURS_MS, now, Modifier.weight(1f))
@@ -96,14 +111,20 @@ private fun LimitFigure(label: String, window: ClaudeLimitWindow?, lengthMs: Lon
     // One figure reads as one item to TalkBack: "5 hours, 42%, Resets at 5:20 PM".
     Column(modifier.semantics(mergeDescendants = true) {}) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(if (window == null) "–" else Format.percent(used), fontSize = 26.sp, fontWeight = FontWeight.SemiBold,
-            color = color, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (window == null) "–" else Format.percent(used), fontSize = 26.sp, fontWeight = FontWeight.SemiBold,
+                color = color, maxLines = 1)
+            // Ahead of pace in words as well as color, beside the number where there's room for it.
+            if (ahead) {
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.claude_limit_ahead), style = MaterialTheme.typography.labelMedium,
+                    color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         UsageBar((used / 100).toFloat(), color, Modifier.fillMaxWidth().padding(vertical = 2.dp),
             marker = window?.takeIf { now < it.resetsAt }?.elapsedAt(now, lengthMs)?.toFloat())
         if (window != null) {
-            // Ahead of pace in words as well as color.
-            val reset = resetText(window, now)
-            Text(if (ahead) stringResource(R.string.claude_limit_ahead) + " · " + reset else reset, style = MaterialTheme.typography.bodySmall,
+            Text(resetText(window, now), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -125,13 +146,13 @@ private fun resetText(window: ClaudeLimitWindow, now: Long): String {
 }
 
 @Composable
-private fun TodayRow(claude: ClaudeStats) {
+private fun TodayRow(claude: ClaudeStats, modifier: Modifier) {
     val output = claude.today.sumOf { it.outputTokens }
     // Fresh input includes what was written to the cache; reads are counted apart.
     val input = claude.today.sumOf { it.inputTokens + it.cacheWriteTokens }
     val cacheRead = claude.today.sumOf { it.cacheReadTokens }
     val models = claude.today.joinToString(" · ") { Format.modelName(it.model) }
-    Tile(stringResource(R.string.claude_today) + if (models.isEmpty()) "" else " · $models", Modifier.fillMaxWidth()) {
+    Tile(stringResource(R.string.claude_today) + if (models.isEmpty()) "" else " · $models", modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             TokenFigure(stringResource(R.string.claude_output_tokens), output, TokenColor)
             TokenFigure(stringResource(R.string.claude_input_tokens), input, MaterialTheme.colorScheme.onSurface)
