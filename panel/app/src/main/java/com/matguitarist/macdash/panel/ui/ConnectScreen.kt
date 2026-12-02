@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -61,10 +64,14 @@ fun ConnectScreen(
     var port by rememberSaveable { mutableStateOf((initialTarget?.port ?: ConnectionSettings.DEFAULT_PORT).toString()) }
     var token by rememberSaveable { mutableStateOf(initialTarget?.token ?: "") }
     val portNumber = port.toIntOrNull() ?: ConnectionSettings.DEFAULT_PORT
+    val canConnectOverWifi = host.isNotBlank() && token.isNotBlank()
+    val connectOverWifi = { if (canConnectOverWifi) onConnect(ConnectionTarget(host, portNumber, token)) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // The keyboard takes half the screen in landscape: keep the form above it.
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -146,12 +153,17 @@ fun ConnectScreen(
                 onValueChange = { token = it.uppercase().take(12) },
                 label = { Text("Pairing code (shown in the Mac menu bar)") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                // The keyboard's action key connects: the button is often under the keyboard.
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    imeAction = ImeAction.Go,
+                ),
+                keyboardActions = KeyboardActions(onGo = { connectOverWifi() }),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedButton(
-                onClick = { onConnect(ConnectionTarget(host, portNumber, token)) },
-                enabled = host.isNotBlank() && token.isNotBlank(),
+                onClick = connectOverWifi,
+                enabled = canConnectOverWifi,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Connect over Wi-Fi")

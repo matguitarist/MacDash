@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icons draw only this layer: faint stripes under the gauge keep a debug or test copy recognizable.
+     MacDash has no monochrome mark of its own yet, so the foreground stands in (only its alpha is used). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_launcher_nonrelease_stripes" />
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

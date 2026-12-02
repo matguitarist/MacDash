@@ -17,9 +17,17 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "0.2.0"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
     buildTypes {
+        // Debug and test copies never pass for the release: their own id, name and striped icon.
+        // `-PtestCopy` gives a throwaway copy for checks, separate from the debug one.
+        debug {
+            val testCopy = project.hasProperty("testCopy")
+            applicationIdSuffix = if (testCopy) ".test" else ".debug"
+            manifestPlaceholders["appLabel"] = if (testCopy) "MacDash Test" else "MacDash Debug"
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
