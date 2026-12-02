@@ -11,6 +11,10 @@ nonisolated final class MetricsCollector {
     private let diskSampler = DiskSampler()
     private let temperatureSampler = TemperatureSampler()
     private let powerSampler = PowerSampler()
+    /// Filled on the main actor by NowPlayingMonitor; read here.
+    let nowPlaying = NowPlayingBox()
+    /// Filled by ClaudeMonitor; read here.
+    let claude = ClaudeBox()
 
     /// Disks are refreshed every N samples (≈10 s at the default 1 s interval).
     private let diskRefreshInterval = 10
@@ -31,6 +35,8 @@ nonisolated final class MetricsCollector {
                             network: networkSampler.sample(),
                             disks: cachedDisks,
                             thermal: temperatureSampler.sample(),
-                            power: powerSampler.sample())
+                            power: powerSampler.sample(),
+                            nowPlaying: nowPlaying.value,
+                            claude: claude.value)
     }
 }

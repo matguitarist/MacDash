@@ -6,4 +6,22 @@
     <string name="tile_power">Power</string>
     <string name="temperature_chip">Chip %1$s</string>
     <string name="temperature_ssd">SSD %1$s</string>
+
+    <!-- Now Playing in the header (agent 0.3.0+). -->
+    <string name="now_playing_paused">Paused</string>
+
+    <!-- Claude page (agent 0.3.0+). -->
+    <string name="claude_title">Claude Code</string>
+    <string name="claude_today">Today</string>
+    <string name="claude_output_tokens">Output</string>
+    <string name="claude_input_tokens">Input</string>
+    <string name="claude_cache_tokens">Cache read</string>
+    <string name="claude_sessions">Sessions</string>
+    <string name="claude_state_waiting">Your turn</string>
+    <string name="claude_state_working">Working</string>
+    <string name="claude_just_now">just now</string>
+    <string name="claude_no_sessions">No Claude Code session in the last 30 minutes.</string>
+    <string name="claude_needs_agent">Update the Mac agent to 0.3.0 to see Claude Code here.</string>
+    <string name="page_dashboard">Dashboard</string>
+    <string name="page_claude">Claude</string>
 </resources>

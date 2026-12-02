@@ -20,6 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextOverflow
+import com.matguitarist.macdash.panel.data.NowPlayingStats
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -136,6 +141,7 @@ private fun Header(
             }
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        stats?.nowPlaying?.let { NowPlayingLine(it, Modifier.widthIn(max = 360.dp).padding(horizontal = 12.dp)) }
         Icon(statusIcon, contentDescription = null, tint = statusColor, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Text(
@@ -146,6 +152,31 @@ private fun Header(
         IconButton(onClick = onDisconnect) {
             Icon(Icons.Filled.LinkOff, contentDescription = "Disconnect",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** "♪ Title — Artist" with a thin progress bar, in the header. */
+@Composable
+private fun NowPlayingLine(nowPlaying: NowPlayingStats, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (nowPlaying.isPlaying) Icons.Filled.MusicNote else Icons.Filled.Pause, contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                listOfNotNull(nowPlaying.title, nowPlaying.artist).joinToString(" — "),
+                style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val duration = nowPlaying.durationSeconds
+        val position = nowPlaying.positionSeconds
+        if (duration != null && position != null && duration > 0) {
+            Spacer(Modifier.height(4.dp))
+            UsageBar((position / duration).toFloat(), MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth())
+        } else if (!nowPlaying.isPlaying) {
+            Text(stringResource(R.string.now_playing_paused), style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

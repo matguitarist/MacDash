@@ -59,6 +59,47 @@ data class ThermalStats(
 @Serializable
 data class PowerStats(val systemWatts: Double? = null, val gpuWatts: Double? = null)
 
+/** Added in agent 0.3.0: what Music or Spotify is playing. */
+@Serializable
+data class NowPlayingStats(
+    val app: String,
+    val title: String,
+    val artist: String? = null,
+    val album: String? = null,
+    val isPlaying: Boolean = false,
+    val durationSeconds: Double? = null,
+    val positionSeconds: Double? = null,
+    val artworkURL: String? = null,
+)
+
+/** Added in agent 0.3.0: Claude Code sessions and today's tokens. */
+@Serializable
+data class ClaudeStats(
+    val sessions: List<ClaudeSession> = emptyList(),
+    val today: List<ClaudeModelUsage> = emptyList(),
+)
+
+@Serializable
+data class ClaudeSession(
+    val id: String,
+    val title: String,
+    val project: String,
+    /** "working" (Claude's turn) or "waiting" (your turn). */
+    val state: String,
+    /** Unix time in milliseconds. */
+    val lastActivity: Long,
+    val model: String? = null,
+)
+
+@Serializable
+data class ClaudeModelUsage(
+    val model: String,
+    val inputTokens: Long = 0,
+    val outputTokens: Long = 0,
+    val cacheReadTokens: Long = 0,
+    val cacheWriteTokens: Long = 0,
+)
+
 @Serializable
 data class StatsMessage(
     val timestamp: Long,
@@ -69,6 +110,8 @@ data class StatsMessage(
     val disks: List<DiskStats> = emptyList(),
     val thermal: ThermalStats? = null,
     val power: PowerStats? = null,
+    val nowPlaying: NowPlayingStats? = null,
+    val claude: ClaudeStats? = null,
 )
 
 @Serializable

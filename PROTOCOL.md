@@ -49,7 +49,7 @@ Sent once after authentication, and again whenever actions are reloaded.
 ```
 
 ### `stats`
-Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't report them (Intel Macs have no `thermal` sensors here); any field inside `thermal` and `power` can be missing too. `thermal` and `power` were added in agent 0.2.0 without bumping `protocolVersion`: older panels ignore them.
+Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't report them (Intel Macs have no `thermal` sensors here); any field inside `thermal` and `power` can be missing too. `nowPlaying` and `claude` are omitted when there's nothing to show (or with agents before 0.3.0). `thermal` and `power` were added in agent 0.2.0 without bumping `protocolVersion`: older panels ignore them.
 
 ```json
 {
@@ -63,7 +63,15 @@ Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't r
                "localAddress": "192.168.1.20" },
   "disks":   [ { "name": "Macintosh HD", "usedBytes": 150000000000, "totalBytes": 494000000000 } ],
   "thermal": { "socCelsius": 54.9, "ssdCelsius": 43, "state": "nominal" },
-  "power":   { "systemWatts": 31.2, "gpuWatts": 0.36 }
+  "power":   { "systemWatts": 31.2, "gpuWatts": 0.36 },
+  "nowPlaying": { "app": "Music", "title": "Song", "artist": "Artist", "album": "Album",
+                  "isPlaying": true, "durationSeconds": 241, "positionSeconds": 63.2 },
+  "claude": {
+    "sessions": [ { "id": "0804384b", "title": "Continue project", "project": "MacDash",
+                    "state": "working", "lastActivity": 1764640000000, "model": "claude-opus-5-5" } ],
+    "today": [ { "model": "claude-opus-5-5", "inputTokens": 1064, "outputTokens": 667592,
+                 "cacheReadTokens": 92854191, "cacheWriteTokens": 2300000 } ]
+  }
 }
 ```
 
@@ -79,6 +87,8 @@ Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't r
 | `thermal.state` | `ProcessInfo.thermalState`: `nominal`, `fair`, `serious`, `critical` |
 | `power.systemWatts` | SMC key `PSTR`: the whole Mac's DC input |
 | `power.gpuWatts` | IOReport `Energy Model` → `GPU Energy`, as a delta between samples (missing in the first one). The CPU counters in that group read 0 on M4, so CPU power isn't sent |
+| `nowPlaying` | Music or Spotify over Apple Events (one consent prompt per player), only while that player runs, every 2 s while a panel is connected. A playing player wins over a paused one. `artworkURL` comes from Spotify only. macOS 15.4+ doesn't let apps read the system-wide Now Playing, so browser video isn't covered |
+| `claude` | Claude Code session logs, `~/.claude/projects/*/*.jsonl`, read incrementally every 5 s while a panel is connected. `sessions`: active in the last 30 min, at most 8; `state` is `waiting` when Claude's last reply ended its turn, else `working`. `today`: tokens since local midnight per model, each reply counted once. Prompts and replies never leave the Mac |
 | `disks` | Local, browsable volumes; free = "available for important usage" (Finder's number). Refreshed every ~10 s |
 
 ### `actionResult`
@@ -111,7 +121,7 @@ The phone only ever sends an **action ID**. What the action does is defined in `
 
 ```json
 [
-  { "id": "terminal", "title": "Terminal", "icon": "terminal", "kind": "openApp", "value": "com.apple.Terminal" },
+  { "id": "terminal", "title": "Terminal", "icon": "terminal", "kind": "terminal", "value": "" },
   { "id": "github", "title": "GitHub", "icon": "web", "kind": "openURL", "value": "https://github.com" },
   { "id": "focus", "title": "Focus", "icon": "app", "kind": "shortcut", "value": "Turn On Focus" },
   { "id": "screenshot", "title": "Screenshot", "icon": "screenshot", "kind": "keys", "value": "f13" },
@@ -128,6 +138,7 @@ The phone only ever sends an **action ID**. What the action does is defined in `
 | `keys` | Combo like `cmd+shift+4`, `ctrl+up`, `f5`, `f13` (F13–F20; `printscreen` = F13). Modifiers: `cmd`, `shift`, `alt`/`opt`, `ctrl`, `fn` |
 | `media` | `playPause`, `next`, `previous`, `volumeUp`, `volumeDown`, `mute` |
 | `shell` | Command run with `/bin/zsh -lc` |
+| `terminal` | Ignored: opens the terminal chosen in the menu bar (Ghostty, Terminal, iTerm2, Warp, WezTerm, kitty, Alacritty, Rio, Hyper; only installed ones are listed) |
 
 `keys` and `media` need **Accessibility** permission for the agent.
 

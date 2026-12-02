@@ -36,6 +36,10 @@ nonisolated struct StatsMessage: Encodable, Sendable {
     let thermal: ThermalStats?
     /// Added in agent 0.2.0. Omitted when the Mac reports no power.
     let power: PowerStats?
+    /// Added in agent 0.3.0. Omitted when Music and Spotify play nothing.
+    let nowPlaying: NowPlayingStats?
+    /// Added in agent 0.3.0. Claude Code sessions and today's tokens.
+    let claude: ClaudeStats?
 }
 
 nonisolated struct CPUStats: Encodable, Sendable {
@@ -84,6 +88,47 @@ nonisolated struct PowerStats: Encodable, Sendable {
     let systemWatts: Double?
     /// GPU power (IOReport "GPU Energy"), watts.
     let gpuWatts: Double?
+}
+
+nonisolated struct NowPlayingStats: Encodable, Sendable {
+    /// "Music" or "Spotify".
+    let app: String
+    let title: String
+    let artist: String?
+    let album: String?
+    let isPlaying: Bool
+    let durationSeconds: Double?
+    let positionSeconds: Double?
+    /// Spotify only: an https image URL the phone can load.
+    let artworkURL: String?
+}
+
+nonisolated struct ClaudeStats: Encodable, Sendable {
+    /// Sessions active in the last 30 minutes, most recent first (at most 8).
+    let sessions: [ClaudeSession]
+    /// Tokens since local midnight, per model.
+    let today: [ClaudeModelUsage]
+}
+
+nonisolated struct ClaudeSession: Encodable, Sendable {
+    /// First 8 characters of the session id.
+    let id: String
+    let title: String
+    /// Folder name of the session's working directory.
+    let project: String
+    /// "working" (Claude's turn) or "waiting" (Claude finished: your turn).
+    let state: String
+    /// Unix time in milliseconds.
+    let lastActivity: Int64
+    let model: String?
+}
+
+nonisolated struct ClaudeModelUsage: Encodable, Sendable {
+    let model: String
+    let inputTokens: Int
+    let outputTokens: Int
+    let cacheReadTokens: Int
+    let cacheWriteTokens: Int
 }
 
 nonisolated struct ActionResultMessage: Encodable, Sendable {

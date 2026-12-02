@@ -28,6 +28,7 @@ struct MenuContentView: View {
         .onAppear {
             controller.refreshAccessibilityStatus()
             controller.refreshLoginItemStatus()
+            controller.refreshTerminals()
         }
     }
 
@@ -92,6 +93,15 @@ struct MenuContentView: View {
                 } label: {
                     Label("Grant Accessibility (for keys & media)", systemImage: "exclamationmark.triangle")
                 }
+            }
+            if controller.installedTerminals.count > 1 {
+                Picker("Terminal button opens", selection: Binding(
+                    get: { controller.terminal },
+                    set: { controller.chooseTerminal($0) })) {
+                    ForEach(controller.installedTerminals) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.menu)
+                .help("The app the panel's Terminal button opens. Only terminals installed on this Mac are listed.")
             }
             HStack {
                 Button("Edit Actions…") { controller.revealActionsFile() }

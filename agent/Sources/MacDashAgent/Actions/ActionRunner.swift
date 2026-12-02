@@ -18,6 +18,8 @@ nonisolated final class ActionRunner {
         switch action.kind {
         case .openApp:
             openApp(action.value, completion: completion)
+        case .terminal:
+            openApp(TerminalApps.preferred.bundleID, completion: completion)
         case .openURL:
             guard let url = URL(string: action.value) else {
                 return completion(.failure("Invalid URL: \(action.value)"))

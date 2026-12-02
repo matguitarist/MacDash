@@ -1,0 +1,125 @@
+package com.matguitarist.macdash.panel.ui
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.matguitarist.macdash.panel.R
+import com.matguitarist.macdash.panel.data.ClaudeSession
+import com.matguitarist.macdash.panel.data.ClaudeStats
+
+private val WaitingColor = Color(0xFFFFB74D)
+private val WorkingColor = Color(0xFF66BB6A)
+private val TokenColor = Color(0xFFD97757)
+
+/** Second page: Claude Code sessions on the Mac and today's tokens. */
+@Composable
+fun ClaudeScreen(claude: ClaudeStats?, now: Long, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.claude_title), style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold)
+        if (claude == null) {
+            Placeholder(stringResource(R.string.claude_needs_agent))
+            return@Column
+        }
+        TodayRow(claude)
+        Tile(stringResource(R.string.claude_sessions), Modifier.fillMaxWidth().weight(1f)) {
+            if (claude.sessions.isEmpty()) {
+                Placeholder(stringResource(R.string.claude_no_sessions))
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(claude.sessions, key = { it.id }) { SessionRow(it, now) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayRow(claude: ClaudeStats) {
+    val output = claude.today.sumOf { it.outputTokens }
+    // Fresh input includes what was written to the cache; reads are counted apart.
+    val input = claude.today.sumOf { it.inputTokens + it.cacheWriteTokens }
+    val cacheRead = claude.today.sumOf { it.cacheReadTokens }
+    val models = claude.today.joinToString(" · ") { Format.modelName(it.model) }
+    Tile(stringResource(R.string.claude_today) + if (models.isEmpty()) "" else " · $models", Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            TokenFigure(stringResource(R.string.claude_output_tokens), output, TokenColor)
+            TokenFigure(stringResource(R.string.claude_input_tokens), input, MaterialTheme.colorScheme.onSurface)
+            TokenFigure(stringResource(R.string.claude_cache_tokens), cacheRead,
+                MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun TokenFigure(label: String, value: Long, color: Color) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(Format.count(value), fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
+    }
+}
+
+@Composable
+private fun SessionRow(session: ClaudeSession, now: Long) {
+    val waiting = session.state == "waiting"
+    val stateText = stringResource(if (waiting) R.string.claude_state_waiting else R.string.claude_state_working)
+    val stateColor = if (waiting) WaitingColor else WorkingColor
+    val ago = if (now - session.lastActivity < DateUtils.MINUTE_IN_MILLIS) {
+        stringResource(R.string.claude_just_now)
+    } else {
+        DateUtils.getRelativeTimeSpanString(session.lastActivity, now, DateUtils.MINUTE_IN_MILLIS).toString()
+    }
+    val details = listOfNotNull(session.project, session.model?.let(Format::modelName), ago).joinToString(" · ")
+
+    Row(
+        // One row reads as one item to TalkBack: "title, Your turn, project · model · 2 min ago".
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(shape = CircleShape, color = stateColor, modifier = Modifier.size(10.dp)) {}
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(session.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            Text(details, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(12.dp))
+        // The state in words as well as color.
+        Box(
+            Modifier
+                .padding(start = 4.dp)
+                .then(Modifier),
+        ) {
+            Surface(shape = RoundedCornerShape(8.dp), color = stateColor.copy(alpha = 0.18f)) {
+                Text(stateText, color = stateColor, style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+            }
+        }
+    }
+}

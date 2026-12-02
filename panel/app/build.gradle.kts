@@ -15,8 +15,8 @@ android {
         minSdk = 24
         // Kept at 35 for now: newer targets enforce Android's local-network permission.
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 

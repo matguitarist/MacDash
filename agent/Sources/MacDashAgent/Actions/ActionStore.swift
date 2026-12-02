@@ -19,6 +19,8 @@ nonisolated enum ActionKind: String, Codable, Sendable {
     case media
     /// value = command run with /bin/zsh -lc (stays on the Mac, never sent by the phone)
     case shell
+    /// value ignored: opens the terminal chosen in the menu (Ghostty, Terminal, iTerm2…)
+    case terminal
 }
 
 nonisolated struct DashAction: Codable, Identifiable, Sendable {
@@ -82,7 +84,7 @@ nonisolated final class ActionStore: Sendable {
         DashAction(id: "volume-down", title: "Vol −", icon: "volumeDown", kind: .media, value: "volumeDown"),
         DashAction(id: "volume-up", title: "Vol +", icon: "volumeUp", kind: .media, value: "volumeUp"),
         DashAction(id: "mute", title: "Mute", icon: "mute", kind: .media, value: "mute"),
-        DashAction(id: "terminal", title: "Terminal", icon: "terminal", kind: .openApp, value: "com.apple.Terminal"),
+        DashAction(id: "terminal", title: "Terminal", icon: "terminal", kind: .terminal, value: ""),
         DashAction(id: "activity-monitor", title: "Activity", icon: "monitor", kind: .openApp,
                    value: "com.apple.ActivityMonitor"),
         // F13: the Print Screen key, which Vorssaint's screenshot tool uses.

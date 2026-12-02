@@ -24,6 +24,17 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.matguitarist.macdash.panel.ui.ClaudeScreen
 import com.matguitarist.macdash.panel.ui.ConnectScreen
 import com.matguitarist.macdash.panel.ui.DashboardScreen
 import com.matguitarist.macdash.panel.ui.PanelViewModel
@@ -82,16 +93,24 @@ private fun PanelApp(viewModel: PanelViewModel) {
         val contentModifier = Modifier.fillMaxSize().padding(padding)
         if (currentHello != null) {
             // Keep showing the last data while reconnecting instead of jumping screens.
+            // Swipe between the dashboard and the Claude page.
+            val pagerState = rememberPagerState(pageCount = { 2 })
             Box(contentModifier) {
-                DashboardScreen(
-                    hello = currentHello,
-                    status = status,
-                    stats = stats,
-                    history = history,
-                    actionFeedback = feedback,
-                    onRunAction = viewModel::runAction,
-                    onDisconnect = viewModel::disconnect,
-                )
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                    when (page) {
+                        0 -> DashboardScreen(
+                            hello = currentHello,
+                            status = status,
+                            stats = stats,
+                            history = history,
+                            actionFeedback = feedback,
+                            onRunAction = viewModel::runAction,
+                            onDisconnect = viewModel::disconnect,
+                        )
+                        else -> ClaudeScreen(claude = stats?.claude, now = stats?.timestamp ?: System.currentTimeMillis())
+                    }
+                }
+                PageDots(pagerState.currentPage, 2, Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
             }
         } else {
             Box(contentModifier) {
@@ -104,6 +123,18 @@ private fun PanelApp(viewModel: PanelViewModel) {
                     onCancel = viewModel::disconnect,
                 )
             }
+        }
+    }
+}
+
+/** Which page is showing, as small dots. */
+@Composable
+private fun PageDots(current: Int, count: Int, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(count) { index ->
+            val color = if (index == current) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+            Box(Modifier.size(6.dp).clip(CircleShape).background(color))
         }
     }
 }

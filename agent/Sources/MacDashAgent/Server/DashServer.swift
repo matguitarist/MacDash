@@ -36,6 +36,9 @@ nonisolated final class DashServer: @unchecked Sendable {
     private let pairingToken: String
     private let queue = DispatchQueue(label: "macdash.server")
     private let metrics = MetricsCollector()
+    /// Where the main-actor Now Playing monitor drops its answers.
+    var nowPlayingBox: NowPlayingBox { metrics.nowPlaying }
+    var claudeBox: ClaudeBox { metrics.claude }
     private let actionStore: ActionStore
     private let actionRunner = ActionRunner()
 

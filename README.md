@@ -78,11 +78,16 @@ The phone remembers the last connection and reconnects on its own (cable unplugg
 
 Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/actions.json`. Edit it, then **Reload Actions**; the phone updates immediately. Action kinds: `openApp`, `openURL`, `shortcut`, `keys`, `media`, `shell`. See [PROTOCOL.md](PROTOCOL.md#actions-file).
 
-## Status (v0.2)
+## Status (v0.3)
 
 **Built and checked (2026-12-01, 0.2.0):** the agent builds clean (`swift build`, `build-agent-app.sh`); the panel builds with no Kotlin warnings (JDK 21, `./gradlew :app:assembleDebug`). The agent was tested over the real protocol, over loopback and over the LAN with no token, a wrong token, and the right one. The panel was run on a Pixel 7 Pro over USB: live stats, Bonjour discovery, auto-reconnect, and action buttons (success flash) all work.
 
 **Features:**
+- Claude page (0.3.0): swipe left for Claude Code sessions on the Mac (working, or waiting on you) and today's tokens by model
+- Now Playing (0.3.0): what Music or Spotify plays, in the header with a progress bar
+- Terminal button opens the terminal chosen in the menu bar (Ghostty, Terminal, iTerm2…; only installed ones are listed)
+- Screenshot button sends F13 (Vorssaint's screenshot key)
+- Open at Login checkbox in the menu bar
 - Power tile (0.2.0): whole-Mac watts with a sparkline, chip and SSD temperatures (colored when macOS reports thermal pressure), GPU watts in the GPU tile
 - CPU total + per core, memory (Activity Monitor's definition) + swap, GPU utilization, network up/down (Mbps), disk free per volume
 - Sparklines (60 s history), landscape and portrait layouts, clock in the header
@@ -91,12 +96,11 @@ Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/ac
 - Screen stays on, system bars hidden
 
 **Next ideas:**
-- [ ] Now Playing (artwork, title, progress)
+- [ ] Now Playing for YouTube in the browser
 - [ ] TLS with a certificate pinned by QR code
 - [ ] Ping / jitter tile (gateway, ISP, 1.1.1.1)
 - [ ] Unraid and Ollama tiles
 - [ ] Configurable layout from the phone
-- [ ] Launch agent at login (`SMAppService`)
 
 ## Notes
 

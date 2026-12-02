@@ -40,6 +40,8 @@ cat > "$app_bundle/Contents/Info.plist" <<PLIST
     <key>LSUIElement</key>             <true/>
     <key>NSLocalNetworkUsageDescription</key>
     <string>MacDash lets your phone panel connect to this Mac over Wi-Fi.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>MacDash shows what Music or Spotify is playing on your phone panel.</string>
     <key>NSBonjourServices</key>
     <array><string>_macdash._tcp</string></array>
 </dict>

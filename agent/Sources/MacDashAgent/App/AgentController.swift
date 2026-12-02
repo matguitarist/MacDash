@@ -17,6 +17,8 @@ final class AgentController: ObservableObject {
     @Published private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
     /// Why the login item isn't on, or what's still needed; nil when all is well.
     @Published private(set) var loginItemNote: String?
+    @Published private(set) var installedTerminals: [TerminalApp] = TerminalApps.installed
+    @Published private(set) var terminal: TerminalApp = TerminalApps.preferred
     let pairingToken = PairingToken.loadOrCreate()
     let port = DashServer.defaultPort
 
@@ -29,8 +31,22 @@ final class AgentController: ObservableObject {
             self?.serverError = error
         },
         onClientsChanged: { [weak self] clients in
-            self?.clients = clients
+            self?.clientsChanged(clients)
         })
+    private lazy var nowPlaying = NowPlayingMonitor(box: server.nowPlayingBox)
+    private lazy var claude = ClaudeMonitor(box: server.claudeBox)
+
+    /// Now Playing is only asked while a panel is there to show it.
+    private func clientsChanged(_ clients: [ClientSummary]) {
+        self.clients = clients
+        if clients.isEmpty {
+            nowPlaying.stop()
+            claude.stop()
+        } else {
+            nowPlaying.start()
+            claude.start()
+        }
+    }
 
     func start() {
         actionsError = actionStore.reload()
@@ -55,6 +71,18 @@ final class AgentController: ObservableObject {
 
     func refreshAccessibilityStatus() {
         accessibilityGranted = AXIsProcessTrusted()
+    }
+
+    // MARK: - Terminal
+
+    func refreshTerminals() {
+        installedTerminals = TerminalApps.installed
+        terminal = TerminalApps.preferred
+    }
+
+    func chooseTerminal(_ app: TerminalApp) {
+        TerminalApps.choose(app)
+        terminal = app
     }
 
     // MARK: - Open at Login
