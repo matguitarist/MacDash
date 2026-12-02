@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -29,14 +30,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.matguitarist.macdash.panel.R
+import com.matguitarist.macdash.panel.data.ClaudeLimitWindow
+import com.matguitarist.macdash.panel.data.ClaudeLimits
 import com.matguitarist.macdash.panel.data.ClaudeSession
 import com.matguitarist.macdash.panel.data.ClaudeStats
 
 private val WaitingColor = Color(0xFFFFB74D)
 private val WorkingColor = Color(0xFF66BB6A)
 private val TokenColor = Color(0xFFD97757)
+private val LimitHighColor = Color(0xFFEF5350)
 
-/** Second page: Claude Code sessions on the Mac and today's tokens. */
+/** Limits older than this say when Claude Code last reported them. */
+private const val STALE_LIMITS_MS = 15 * DateUtils.MINUTE_IN_MILLIS
+
+/** Second page: Claude Code's plan limits, today's tokens and sessions on the Mac. */
 @Composable
 fun ClaudeScreen(claude: ClaudeStats?, now: Long, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -46,6 +53,7 @@ fun ClaudeScreen(claude: ClaudeStats?, now: Long, modifier: Modifier = Modifier)
             Placeholder(stringResource(R.string.claude_needs_agent))
             return@Column
         }
+        claude.limits?.let { LimitsRow(it, now) }
         TodayRow(claude)
         Tile(stringResource(R.string.claude_sessions), Modifier.fillMaxWidth().weight(1f)) {
             if (claude.sessions.isEmpty()) {
@@ -56,6 +64,63 @@ fun ClaudeScreen(claude: ClaudeStats?, now: Long, modifier: Modifier = Modifier)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LimitsRow(limits: ClaudeLimits, now: Long) {
+    val title = stringResource(R.string.claude_limits) + if (now - limits.readAt > STALE_LIMITS_MS) {
+        " · " + stringResource(R.string.claude_limit_updated,
+            DateUtils.getRelativeTimeSpanString(limits.readAt, now, DateUtils.MINUTE_IN_MILLIS))
+    } else ""
+    Tile(title, Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            LimitFigure(stringResource(R.string.claude_limit_five_hours), limits.fiveHour,
+                ClaudeLimitWindow.FIVE_HOURS_MS, now, Modifier.weight(1f))
+            LimitFigure(stringResource(R.string.claude_limit_week), limits.week,
+                ClaudeLimitWindow.WEEK_MS, now, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun LimitFigure(label: String, window: ClaudeLimitWindow?, lengthMs: Long, now: Long, modifier: Modifier) {
+    val used = window?.usedAt(now) ?: 0.0
+    val ahead = window?.aheadOfPace(now, lengthMs) == true
+    // Green while the bar stays behind the tick (time gone by); amber ahead of it or from 75 %.
+    val color = when {
+        used >= 90 -> LimitHighColor
+        used >= 75 || ahead -> WaitingColor
+        else -> WorkingColor
+    }
+    // One figure reads as one item to TalkBack: "5 hours, 42%, Resets at 5:20 PM".
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if (window == null) "–" else Format.percent(used), fontSize = 26.sp, fontWeight = FontWeight.SemiBold,
+            color = color, maxLines = 1)
+        UsageBar((used / 100).toFloat(), color, Modifier.fillMaxWidth().padding(vertical = 2.dp),
+            marker = window?.takeIf { now < it.resetsAt }?.elapsedAt(now, lengthMs)?.toFloat())
+        if (window != null) {
+            // Ahead of pace in words as well as color.
+            val reset = resetText(window, now)
+            Text(if (ahead) stringResource(R.string.claude_limit_ahead) + " · " + reset else reset, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** "Resets at 5:20 PM" today, "Resets Mon 7:00 AM" later, in the phone's language and clock. */
+@Composable
+private fun resetText(window: ClaudeLimitWindow, now: Long): String {
+    if (now >= window.resetsAt) return stringResource(R.string.claude_limit_started_over)
+    val context = LocalContext.current
+    return if (DateUtils.isToday(window.resetsAt)) {
+        stringResource(R.string.claude_limit_resets_at,
+            DateUtils.formatDateTime(context, window.resetsAt, DateUtils.FORMAT_SHOW_TIME))
+    } else {
+        stringResource(R.string.claude_limit_resets_on,
+            DateUtils.formatDateTime(context, window.resetsAt,
+                DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or DateUtils.FORMAT_SHOW_TIME))
     }
 }
 

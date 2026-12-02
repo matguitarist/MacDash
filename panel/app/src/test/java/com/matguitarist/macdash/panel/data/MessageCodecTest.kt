@@ -40,7 +40,8 @@ class MessageCodecTest {
             "nowPlaying":{"app":"Music","title":"Song","isPlaying":true},
             "claude":{"sessions":[{"id":"0804384b","title":"Continue project","project":"MacDash",
                 "state":"waiting","lastActivity":1764640000000}],
-                "today":[{"model":"claude-opus-5-5","outputTokens":667592}]}
+                "today":[{"model":"claude-opus-5-5","outputTokens":667592}],
+                "limits":{"fiveHour":{"usedPercent":6,"resetsAt":1764627600000},"readAt":1764619140000}}
             """
         )
         assertEquals(54.9, stats.thermal!!.socCelsius!!, 0.0)
@@ -50,6 +51,28 @@ class MessageCodecTest {
         assertNull(stats.nowPlaying!!.artist)
         assertEquals("waiting", stats.claude!!.sessions.single().state)
         assertEquals(0L, stats.claude!!.today.single().cacheReadTokens)
+        val limits = stats.claude!!.limits!!
+        assertEquals(6.0, limits.fiveHour!!.usedPercent, 0.0)
+        assertNull(limits.week)
+    }
+
+    @Test
+    fun paceFollowsTheClock() {
+        val hour = 3_600_000L
+        // 5-hour window resetting at 5 h: at 2 h, 40 % of it has gone by.
+        val window = ClaudeLimitWindow(usedPercent = 30.0, resetsAt = 5 * hour)
+        assertEquals(0.4, window.elapsedAt(2 * hour, ClaudeLimitWindow.FIVE_HOURS_MS), 1e-9)
+        assertEquals(false, window.aheadOfPace(2 * hour, ClaudeLimitWindow.FIVE_HOURS_MS))
+        assertEquals(true, window.copy(usedPercent = 50.0).aheadOfPace(2 * hour, ClaudeLimitWindow.FIVE_HOURS_MS))
+        // Too early to judge: 20 minutes in.
+        assertEquals(false, window.copy(usedPercent = 50.0).aheadOfPace(hour / 3, ClaudeLimitWindow.FIVE_HOURS_MS))
+    }
+
+    @Test
+    fun aLimitPastItsResetIsEmpty() {
+        val window = ClaudeLimitWindow(usedPercent = 42.0, resetsAt = 1_000)
+        assertEquals(42.0, window.usedAt(999), 0.0)
+        assertEquals(0.0, window.usedAt(1_000), 0.0)
     }
 
     @Test

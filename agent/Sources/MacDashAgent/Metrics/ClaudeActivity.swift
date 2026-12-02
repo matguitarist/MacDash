@@ -1,7 +1,8 @@
 // Claude Code activity on this Mac, read from its session logs:
 //   ~/.claude/projects/<project>/<session>.jsonl, one JSON object per line.
 // Read-only, and incremental: each scan reads only the bytes added since the
-// last one. Only titles, project folder names, states and token counts leave
+// last one. The plan's 5-hour and weekly limits come from the file Thimble's
+// status line hook (`thimble usage-hook`) keeps, ~/.claude/thimble/limits.json. Only titles, project folder names, states and token counts leave
 // the Mac; prompts and replies are never sent.
 
 import Foundation
@@ -43,6 +44,7 @@ actor ClaudeScanner {
     }
 
     private let root: URL
+    private let limitsFile: URL
     private var files: [URL: FileState] = [:]
     private let dayFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -55,8 +57,10 @@ actor ClaudeScanner {
         return formatter
     }()
 
-    init(root: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects")) {
+    init(root: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects"),
+         limitsFile: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/thimble/limits.json")) {
         self.root = root
+        self.limitsFile = limitsFile
     }
 
     func scan(now: Date = Date()) -> ClaudeStats? {
@@ -106,7 +110,35 @@ actor ClaudeScanner {
             .map { ClaudeModelUsage(model: $0.model, inputTokens: $0.input, outputTokens: $0.output,
                                     cacheReadTokens: $0.cacheRead, cacheWriteTokens: $0.cacheWrite) }
             .sorted { $0.outputTokens > $1.outputTokens }
-        return ClaudeStats(sessions: Array(sessions.prefix(Self.maxSessions)), today: byModel)
+        return ClaudeStats(sessions: Array(sessions.prefix(Self.maxSessions)), today: byModel,
+                           limits: Self.readLimits(limitsFile))
+    }
+
+    // MARK: - Limits
+
+    /// Thimble's format: {"fiveHour":{"usedPercent":6,"resetsAt":"…Z"},"week":{…},"readAt":"…Z"}.
+    private struct LimitsFile: Decodable {
+        struct Window: Decodable {
+            var usedPercent: Double
+            var resetsAt: Date
+        }
+        var fiveHour: Window?
+        var week: Window?
+        var readAt: Date
+    }
+
+    /// nil when the file is missing or unreadable: no status line hook, or an API key with no plan limits.
+    static func readLimits(_ url: URL) -> ClaudeLimits? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let file = try? decoder.decode(LimitsFile.self, from: data),
+              file.fiveHour != nil || file.week != nil else { return nil }
+        func ms(_ date: Date) -> Int64 { Int64(date.timeIntervalSince1970 * 1000) }
+        func window(_ window: LimitsFile.Window?) -> ClaudeLimitWindow? {
+            window.map { ClaudeLimitWindow(usedPercent: $0.usedPercent, resetsAt: ms($0.resetsAt)) }
+        }
+        return ClaudeLimits(fiveHour: window(file.fiveHour), week: window(file.week), readAt: ms(file.readAt))
     }
 
     // MARK: - Reading

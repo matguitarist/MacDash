@@ -70,7 +70,9 @@ Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't r
     "sessions": [ { "id": "0804384b", "title": "Continue project", "project": "MacDash",
                     "state": "working", "lastActivity": 1764640000000, "model": "claude-opus-5-5" } ],
     "today": [ { "model": "claude-opus-5-5", "inputTokens": 1064, "outputTokens": 667592,
-                 "cacheReadTokens": 92854191, "cacheWriteTokens": 2300000 } ]
+                 "cacheReadTokens": 92854191, "cacheWriteTokens": 2300000 } ],
+    "limits": { "fiveHour": { "usedPercent": 6, "resetsAt": 1796163600000 },
+                "week": { "usedPercent": 38, "resetsAt": 1796644800000 }, "readAt": 1796155140000 }
   }
 }
 ```
@@ -88,7 +90,7 @@ Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't r
 | `power.systemWatts` | SMC key `PSTR`: the whole Mac's DC input |
 | `power.gpuWatts` | IOReport `Energy Model` → `GPU Energy`, as a delta between samples (missing in the first one). The CPU counters in that group read 0 on M4, so CPU power isn't sent |
 | `nowPlaying` | Music or Spotify over Apple Events (one consent prompt per player), only while that player runs, every 2 s while a panel is connected. A playing player wins over a paused one. `artworkURL` comes from Spotify only. macOS 15.4+ doesn't let apps read the system-wide Now Playing, so browser video isn't covered |
-| `claude` | Claude Code session logs, `~/.claude/projects/*/*.jsonl`, read incrementally every 5 s while a panel is connected. `sessions`: active in the last 30 min, at most 8; `state` is `waiting` when Claude's last reply ended its turn, else `working`. `today`: tokens since local midnight per model, each reply counted once. Prompts and replies never leave the Mac |
+| `claude` | Claude Code session logs, `~/.claude/projects/*/*.jsonl`, read incrementally every 5 s while a panel is connected. `sessions`: active in the last 30 min, at most 8; `state` is `waiting` when Claude's last reply ended its turn, else `working`. `today`: tokens since local midnight per model, each reply counted once. `limits` (added after 0.3.0, older panels ignore it): the plan's 5-hour and weekly limits from `~/.claude/thimble/limits.json`, which Thimble's status line command (`thimble usage-hook`) rewrites each time Claude Code refreshes its status line; omitted when the file is missing. `usedPercent` is 0–100; past `resetsAt` the panel shows the window as started over. Prompts and replies never leave the Mac |
 | `disks` | Local, browsable volumes; free = "available for important usage" (Finder's number). Refreshed every ~10 s |
 
 ### `actionResult`

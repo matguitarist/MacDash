@@ -13,6 +13,14 @@
     <!-- Claude page (agent 0.3.0+). -->
     <string name="claude_title">Claude Code</string>
     <string name="claude_today">Today</string>
+    <string name="claude_limits">Plan limits</string>
+    <string name="claude_limit_five_hours">5 hours</string>
+    <string name="claude_limit_week">Week</string>
+    <string name="claude_limit_resets_at">Resets at %1$s</string>
+    <string name="claude_limit_resets_on">Resets %1$s</string>
+    <string name="claude_limit_started_over">Started over</string>
+    <string name="claude_limit_ahead">Ahead of pace</string>
+    <string name="claude_limit_updated">updated %1$s</string>
     <string name="claude_output_tokens">Output</string>
     <string name="claude_input_tokens">Input</string>
     <string name="claude_cache_tokens">Cache read</string>

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the agent in release mode and wraps it in a proper .app bundle
 # (menu bar only, Bonjour declared, ad-hoc signed) in ./build/.
+# --install also copies it to /Applications and starts it from there.
 #
 # Why a bundle? Accessibility permission and Local Network prompts attach to
 # an app identity. With `swift run` they attach to your terminal instead.
@@ -72,4 +73,17 @@ echo "→ Ad-hoc signing"
 codesign --force --sign - "$app_bundle"
 
 echo "✓ Done: $app_bundle"
-echo "  Run it with: open \"$app_bundle\""
+
+if [[ "${1:-}" == "--install" ]]; then
+    installed="/Applications/$app_name.app"
+    echo "→ Installing $installed"
+    pkill -f "$app_name.app/Contents/MacOS/MacDashAgent" || true
+    sleep 1
+    rm -rf "$installed"
+    ditto "$app_bundle" "$installed"
+    open "$installed"
+    echo "✓ Running from $installed"
+else
+    echo "  Run it with: open \"$app_bundle\""
+    echo "  Or install it in /Applications: $0 --install"
+fi

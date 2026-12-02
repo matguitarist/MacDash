@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
@@ -119,9 +120,30 @@ fun Sparkline(
     }
 }
 
-/** Thin horizontal bar, 0–1 fill. */
+/** Thin horizontal bar, 0–1 fill, with an optional tick at [marker] (0–1) standing above and below it. */
 @Composable
-fun UsageBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+fun UsageBar(fraction: Float, color: Color, modifier: Modifier = Modifier, marker: Float? = null) {
+    if (marker == null) {
+        BarTrack(fraction, color, modifier)
+        return
+    }
+    Box(modifier.height(14.dp), contentAlignment = Alignment.CenterStart) {
+        BarTrack(fraction, color, Modifier.fillMaxWidth())
+        Box(Modifier.fillMaxWidth(marker.coerceIn(0f, 1f)).fillMaxHeight()) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(2.dp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(1.dp))
+                    .background(MaterialTheme.colorScheme.onSurface),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BarTrack(fraction: Float, color: Color, modifier: Modifier) {
     Box(
         modifier = modifier
             .height(6.dp)

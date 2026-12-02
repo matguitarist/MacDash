@@ -77,7 +77,46 @@ data class NowPlayingStats(
 data class ClaudeStats(
     val sessions: List<ClaudeSession> = emptyList(),
     val today: List<ClaudeModelUsage> = emptyList(),
+    /** The plan's 5-hour and weekly limits; null when Claude Code hasn't reported them. */
+    val limits: ClaudeLimits? = null,
 )
+
+@Serializable
+data class ClaudeLimits(
+    val fiveHour: ClaudeLimitWindow? = null,
+    val week: ClaudeLimitWindow? = null,
+    /** When Claude Code last reported them. Unix time in milliseconds. */
+    val readAt: Long = 0,
+)
+
+@Serializable
+data class ClaudeLimitWindow(
+    /** 0–100. */
+    val usedPercent: Double = 0.0,
+    /** Unix time in milliseconds. */
+    val resetsAt: Long = 0,
+) {
+    /** Once the reset time passes, nothing is used until Claude Code says otherwise. */
+    fun usedAt(now: Long): Double = if (now >= resetsAt) 0.0 else usedPercent
+
+    /** How much of a window [lengthMs] long has gone by, 0–1. */
+    fun elapsedAt(now: Long, lengthMs: Long): Double =
+        (1.0 - (resetsAt - now).toDouble() / lengthMs).coerceIn(0.0, 1.0)
+
+    /**
+     * Used faster than the clock: at this rate the limit runs out before the reset.
+     * Not judged in the window's first tenth, where a single reply swings it.
+     */
+    fun aheadOfPace(now: Long, lengthMs: Long): Boolean {
+        val elapsed = elapsedAt(now, lengthMs)
+        return elapsed >= 0.1 && usedAt(now) > elapsed * 100
+    }
+
+    companion object {
+        const val FIVE_HOURS_MS = 5 * 3_600_000L
+        const val WEEK_MS = 7 * 86_400_000L
+    }
+}
 
 @Serializable
 data class ClaudeSession(

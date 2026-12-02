@@ -108,6 +108,22 @@ nonisolated struct ClaudeStats: Encodable, Sendable {
     let sessions: [ClaudeSession]
     /// Tokens since local midnight, per model.
     let today: [ClaudeModelUsage]
+    /// The plan's 5-hour and weekly limits, as Claude Code last reported them.
+    let limits: ClaudeLimits?
+}
+
+nonisolated struct ClaudeLimits: Encodable, Sendable, Equatable {
+    let fiveHour: ClaudeLimitWindow?
+    let week: ClaudeLimitWindow?
+    /// When Claude Code last reported them. Unix time in milliseconds.
+    let readAt: Int64
+}
+
+nonisolated struct ClaudeLimitWindow: Encodable, Sendable, Equatable {
+    /// 0–100.
+    let usedPercent: Double
+    /// When the window starts over. Unix time in milliseconds.
+    let resetsAt: Int64
 }
 
 nonisolated struct ClaudeSession: Encodable, Sendable {

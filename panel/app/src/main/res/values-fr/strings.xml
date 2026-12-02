@@ -13,6 +13,14 @@
     <!-- Claude page (agent 0.3.0+). -->
     <string name="claude_title">Claude Code</string>
     <string name="claude_today">Aujourd’hui</string>
+    <string name="claude_limits">Limites du forfait</string>
+    <string name="claude_limit_five_hours">5 heures</string>
+    <string name="claude_limit_week">Semaine</string>
+    <string name="claude_limit_resets_at">Remise à zéro à %1$s</string>
+    <string name="claude_limit_resets_on">Remise à zéro %1$s</string>
+    <string name="claude_limit_started_over">Remise à zéro</string>
+    <string name="claude_limit_ahead">Rythme trop rapide</string>
+    <string name="claude_limit_updated">mis à jour %1$s</string>
     <string name="claude_output_tokens">Sortie</string>
     <string name="claude_input_tokens">Entrée</string>
     <string name="claude_cache_tokens">Cache lu</string>
