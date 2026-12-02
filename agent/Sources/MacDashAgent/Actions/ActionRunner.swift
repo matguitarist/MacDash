@@ -87,22 +87,7 @@ nonisolated final class ActionRunner {
     private func postKeyCombo(_ combo: String) -> ActionOutcome {
         guard AXIsProcessTrusted() else { return .failure("Accessibility permission needed") }
 
-        var flags: CGEventFlags = []
-        var keyCode: CGKeyCode?
-        for part in combo.lowercased().split(separator: "+").map({ String($0).trimmingCharacters(in: .whitespaces) }) {
-            switch part {
-            case "cmd", "command": flags.insert(.maskCommand)
-            case "shift": flags.insert(.maskShift)
-            case "alt", "opt", "option": flags.insert(.maskAlternate)
-            case "ctrl", "control": flags.insert(.maskControl)
-            case "fn": flags.insert(.maskSecondaryFn)
-            default: keyCode = KeyCodes.map[part]
-            }
-        }
-        guard let keyCode else { return .failure("Unknown key in \"\(combo)\"") }
-        // A real keyboard flags F-keys as function keys; hotkey apps (Vorssaint's
-        // F13 screenshot) can ignore a synthetic F-key without that flag.
-        if KeyCodes.functionKeys.contains(keyCode) { flags.insert(.maskSecondaryFn) }
+        guard let (keyCode, flags) = KeyCodes.event(for: combo) else { return .failure("Unknown key in \"\(combo)\"") }
 
         let source = CGEventSource(stateID: .hidSystemState)
         let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true)
@@ -165,6 +150,35 @@ nonisolated enum KeyCodes {
         "printscreen": 105,
         "left": 123, "right": 124, "down": 125, "up": 126,
     ]
+
+    /// The key code and flags a real keyboard would send for "ctrl+up", "f13"…;
+    /// nil when the combo names no known key.
+    static func event(for combo: String) -> (keyCode: CGKeyCode, flags: CGEventFlags)? {
+        var flags: CGEventFlags = []
+        var keyCode: CGKeyCode?
+        for part in combo.lowercased().split(separator: "+").map({ String($0).trimmingCharacters(in: .whitespaces) }) {
+            switch part {
+            case "cmd", "command": flags.insert(.maskCommand)
+            case "shift": flags.insert(.maskShift)
+            case "alt", "opt", "option": flags.insert(.maskAlternate)
+            case "ctrl", "control": flags.insert(.maskControl)
+            case "fn": flags.insert(.maskSecondaryFn)
+            default: keyCode = map[part]
+            }
+        }
+        guard let keyCode else { return nil }
+        // A real keyboard flags F-keys as function keys; hotkey apps (Vorssaint's
+        // F13 screenshot) can ignore a synthetic F-key without that flag.
+        if functionKeys.contains(keyCode) { flags.insert(.maskSecondaryFn) }
+        // A real arrow key carries Fn and Numeric Pad. macOS stores Mission Control
+        // (and other arrow shortcuts) with Fn, so without it Control-Up reaches the
+        // front app as a plain Up instead.
+        if arrowKeys.contains(keyCode) { flags.formUnion([.maskSecondaryFn, .maskNumericPad]) }
+        return (keyCode, flags)
+    }
+
+    /// Left, right, down, up.
+    static let arrowKeys: Set<CGKeyCode> = [123, 124, 125, 126]
 
     /// F1–F20 key codes.
     static let functionKeys: Set<CGKeyCode> = [
