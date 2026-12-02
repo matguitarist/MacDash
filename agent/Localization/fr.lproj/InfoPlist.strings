@@ -1,0 +1,3 @@
+/* Shown by macOS when MacDash asks for these permissions. */
+"NSLocalNetworkUsageDescription" = "MacDash permet à votre téléphone de se connecter à ce Mac en Wi-Fi.";
+"NSAppleEventsUsageDescription" = "MacDash affiche sur votre téléphone ce que jouent Musique ou Spotify.";

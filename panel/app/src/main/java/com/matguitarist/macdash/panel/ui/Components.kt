@@ -1,5 +1,7 @@
 package com.matguitarist.macdash.panel.ui
 
+import com.matguitarist.macdash.panel.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -192,7 +194,7 @@ fun ActionButton(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = action.title,
+            text = actionTitle(action.title),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -225,4 +227,17 @@ fun Placeholder(text: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** The agent's default buttons read in the phone's language; titles the owner wrote stay as written. */
+@Composable
+fun actionTitle(title: String): String = when (title) {
+    "Play/Pause" -> stringResource(R.string.action_play_pause)
+    "Previous" -> stringResource(R.string.action_previous)
+    "Next" -> stringResource(R.string.action_next)
+    "Mute" -> stringResource(R.string.action_mute)
+    "Activity" -> stringResource(R.string.action_activity)
+    "Screenshot" -> stringResource(R.string.action_screenshot)
+    "Lock" -> stringResource(R.string.action_lock)
+    else -> title
 }

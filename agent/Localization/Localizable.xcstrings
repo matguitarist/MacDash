@@ -1,0 +1,176 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Allow MacDash Agent in System Settings › Login Items.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez MacDash Agent dans Réglages Système › Ouverture et extensions."
+          }
+        }
+      }
+    },
+    "Available in MacDash Agent.app (scripts/build-agent-app.sh).": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disponible dans MacDash Agent.app (scripts/build-agent-app.sh)."
+          }
+        }
+      }
+    },
+    "Connected panels": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panneaux connectés"
+          }
+        }
+      }
+    },
+    "Edit Actions…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier les actions…"
+          }
+        }
+      }
+    },
+    "Grant Accessibility (for keys & media)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser l’accessibilité (touches)"
+          }
+        }
+      }
+    },
+    "Listening on port %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À l’écoute sur le port %@"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun"
+          }
+        }
+      }
+    },
+    "Open Login Items…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverture et extensions…"
+          }
+        }
+      }
+    },
+    "Open at Login": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir avec la session"
+          }
+        }
+      }
+    },
+    "Quit MacDash": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter MacDash"
+          }
+        }
+      }
+    },
+    "Reload Actions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recharger"
+          }
+        }
+      }
+    },
+    "Server stopped": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveur arrêté"
+          }
+        }
+      }
+    },
+    "Start MacDash Agent when you log in, so the panel reconnects after a restart.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancer MacDash Agent à l’ouverture de session, pour que le panneau se reconnecte après un redémarrage."
+          }
+        }
+      }
+    },
+    "Terminal button opens": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le bouton Terminal ouvre"
+          }
+        }
+      }
+    },
+    "The app the panel's Terminal button opens. Only terminals installed on this Mac are listed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app qu’ouvre le bouton Terminal du panneau. Seuls les terminaux installés sur ce Mac sont proposés."
+          }
+        }
+      }
+    },
+    "USB (adb reverse) doesn't need a code.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun code en USB (adb reverse)."
+          }
+        }
+      }
+    },
+    "Wi-Fi pairing code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code de jumelage Wi-Fi"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

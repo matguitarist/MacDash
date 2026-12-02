@@ -30,6 +30,9 @@ cat > "$app_bundle/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleDevelopmentRegion</key> <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array><string>en</string><string>fr</string></array>
     <key>CFBundleName</key>            <string>$app_name</string>
     <key>CFBundleIdentifier</key>      <string>$bundle_id</string>
     <key>CFBundleExecutable</key>      <string>MacDashAgent</string>
@@ -47,6 +50,13 @@ cat > "$app_bundle/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+
+echo "→ Compiling strings (English, French)"
+mkdir -p "$app_bundle/Contents/Resources"
+xcrun xcstringstool compile "$agent_dir/Localization/Localizable.xcstrings" \
+    --output-directory "$app_bundle/Contents/Resources"
+mkdir -p "$app_bundle/Contents/Resources/en.lproj" "$app_bundle/Contents/Resources/fr.lproj"
+cp "$agent_dir/Localization/fr.lproj/InfoPlist.strings" "$app_bundle/Contents/Resources/fr.lproj/"
 
 echo "→ Ad-hoc signing"
 codesign --force --sign - "$app_bundle"

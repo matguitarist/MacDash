@@ -35,10 +35,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.matguitarist.macdash.panel.R
 import com.matguitarist.macdash.panel.data.ConnectionSettings
 import com.matguitarist.macdash.panel.data.ConnectionStatus
 import com.matguitarist.macdash.panel.data.ConnectionTarget
@@ -77,14 +79,14 @@ fun ConnectScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("MacDash", style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
 
             StatusLine(status, onCancel)
 
             // USB
-            Text("USB", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.connect_usb_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Plug the phone in and run scripts/usb-connect.sh on the Mac (adb reverse). No pairing code needed.",
+                stringResource(R.string.connect_usb_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -94,18 +96,18 @@ fun ConnectScreen(
             ) {
                 Icon(Icons.Filled.Cable, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Connect over USB")
+                Text(stringResource(R.string.connect_usb))
             }
 
             HorizontalDivider()
 
             // Wi-Fi
-            Text("Wi-Fi", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.connect_wifi_title), style = MaterialTheme.typography.titleMedium)
             if (discoveredMacs.isEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("Looking for Macs on this network…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.connect_searching), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 discoveredMacs.forEach { mac ->
@@ -134,7 +136,7 @@ fun ConnectScreen(
                 OutlinedTextField(
                     value = host,
                     onValueChange = { host = it.trim() },
-                    label = { Text("Mac IP or hostname") },
+                    label = { Text(stringResource(R.string.connect_host)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.weight(1f),
@@ -142,7 +144,7 @@ fun ConnectScreen(
                 OutlinedTextField(
                     value = port,
                     onValueChange = { port = it.filter(Char::isDigit).take(5) },
-                    label = { Text("Port") },
+                    label = { Text(stringResource(R.string.connect_port)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.width(100.dp),
@@ -151,7 +153,7 @@ fun ConnectScreen(
             OutlinedTextField(
                 value = token,
                 onValueChange = { token = it.uppercase().take(12) },
-                label = { Text("Pairing code (shown in the Mac menu bar)") },
+                label = { Text(stringResource(R.string.connect_code)) },
                 singleLine = true,
                 // The keyboard's action key connects: the button is often under the keyboard.
                 keyboardOptions = KeyboardOptions(
@@ -166,7 +168,7 @@ fun ConnectScreen(
                 enabled = canConnectOverWifi,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Connect over Wi-Fi")
+                Text(stringResource(R.string.connect_wifi))
             }
         }
     }
@@ -176,13 +178,14 @@ fun ConnectScreen(
 private fun StatusLine(status: ConnectionStatus, onCancel: () -> Unit) {
     val text = when (status) {
         ConnectionStatus.Idle -> return
-        is ConnectionStatus.Connecting -> "Connecting to ${status.target.url}…"
-        is ConnectionStatus.Retrying -> "Can't reach ${status.target.url} (${status.reason}). Retrying in ${status.inSeconds}s."
-        is ConnectionStatus.Connected -> "Connected to ${status.hostName}"
+        is ConnectionStatus.Connecting -> stringResource(R.string.status_connecting, status.target.url)
+        is ConnectionStatus.Retrying -> stringResource(R.string.status_retrying, status.target.url,
+            status.reason.ifBlank { stringResource(R.string.connection_closed) }, status.inSeconds)
+        is ConnectionStatus.Connected -> stringResource(R.string.status_connected, status.hostName)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary,
             modifier = Modifier.weight(1f))
-        OutlinedButton(onClick = onCancel) { Text("Stop") }
+        OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.stop)) }
     }
 }

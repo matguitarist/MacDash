@@ -149,7 +149,8 @@ class DashClient(private val scope: CoroutineScope) {
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
             if (!isCurrent(webSocket)) return
-            scheduleRetry(listenerTarget, reason.ifBlank { "Connection closed" })
+            // A blank reason reads "Connection closed" in the phone's language.
+            scheduleRetry(listenerTarget, reason)
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {

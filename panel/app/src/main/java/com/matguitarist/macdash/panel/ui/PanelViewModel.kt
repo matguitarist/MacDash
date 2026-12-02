@@ -3,6 +3,7 @@ package com.matguitarist.macdash.panel.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.matguitarist.macdash.panel.R
 import com.matguitarist.macdash.panel.data.ConnectionSettings
 import com.matguitarist.macdash.panel.data.ConnectionTarget
 import com.matguitarist.macdash.panel.data.DashClient
@@ -86,11 +87,11 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             client.actionResults.collect { result ->
                 showFeedback(result.id, result.ok)
-                if (!result.ok) _messages.tryEmit(result.message ?: "Action failed")
+                if (!result.ok) _messages.tryEmit(result.message?.let(::agentText) ?: getApplication<Application>().getString(R.string.action_failed))
             }
         }
         viewModelScope.launch {
-            client.agentErrors.collect { _messages.tryEmit(it) }
+            client.agentErrors.collect { _messages.tryEmit(agentText(it)) }
         }
 
         // Reconnect to the last Mac automatically (panel use = no taps after reboot).
@@ -110,7 +111,7 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
     fun runAction(actionId: String) {
         if (!client.runAction(actionId)) {
             showFeedback(actionId, ok = false)
-            _messages.tryEmit("Not connected")
+            _messages.tryEmit(getApplication<Application>().getString(R.string.not_connected))
         }
     }
 
@@ -125,5 +126,18 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         discovery.stop()
         client.disconnect()
+    }
+
+    /** The agent writes its messages in English; the ones the panel knows read in the phone's language. */
+    private fun agentText(message: String): String {
+        val id = when (message) {
+            "Pairing token required" -> R.string.agent_token_required
+            "Wrong pairing token" -> R.string.agent_wrong_token
+            "Malformed message" -> R.string.agent_malformed
+            "Unknown action" -> R.string.agent_unknown_action
+            "Accessibility permission needed" -> R.string.agent_accessibility
+            else -> return message
+        }
+        return getApplication<Application>().getString(id)
     }
 }

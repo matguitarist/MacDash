@@ -34,7 +34,8 @@ struct MenuContentView: View {
 
     private var serverSection: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label(controller.isListening ? "Listening on port \(String(controller.port))" : "Server stopped",
+            Label(controller.isListening ? String(localized: "Listening on port \(String(controller.port))")
+                                         : String(localized: "Server stopped"),
                   systemImage: controller.isListening ? "dot.radiowaves.left.and.right" : "xmark.octagon")
                 .foregroundStyle(controller.isListening ? Color.green : Color.red)
             if let error = controller.serverError {
@@ -77,7 +78,7 @@ struct MenuContentView: View {
                 .help("Start MacDash Agent when you log in, so the panel reconnects after a restart.")
             if let note = controller.loginItemNote {
                 Text(note).font(.caption).foregroundStyle(.secondary)
-                if note.contains("System Settings") {
+                if controller.loginNeedsApproval {
                     Button("Open Login Items…") { controller.openLoginItemsSettings() }
                         .controlSize(.small)
                 }

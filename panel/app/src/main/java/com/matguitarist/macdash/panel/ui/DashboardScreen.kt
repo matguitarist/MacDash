@@ -134,10 +134,11 @@ private fun Header(
         Column(Modifier.weight(1f)) {
             Text(hello.hostName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             val subtitle = when (status) {
-                is ConnectionStatus.Connected -> stats?.network?.localAddress ?: "Connected"
-                is ConnectionStatus.Retrying -> "Reconnecting in ${status.inSeconds}s · ${status.reason}"
-                is ConnectionStatus.Connecting -> "Reconnecting…"
-                ConnectionStatus.Idle -> "Disconnected"
+                is ConnectionStatus.Connected -> stats?.network?.localAddress ?: stringResource(R.string.header_connected)
+                is ConnectionStatus.Retrying -> stringResource(R.string.header_retrying, status.inSeconds,
+                    status.reason.ifBlank { stringResource(R.string.connection_closed) })
+                is ConnectionStatus.Connecting -> stringResource(R.string.header_reconnecting)
+                ConnectionStatus.Idle -> stringResource(R.string.header_disconnected)
             }
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -150,7 +151,7 @@ private fun Header(
             fontWeight = FontWeight.Light,
         )
         IconButton(onClick = onDisconnect) {
-            Icon(Icons.Filled.LinkOff, contentDescription = "Disconnect",
+            Icon(Icons.Filled.LinkOff, contentDescription = stringResource(R.string.disconnect),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -184,7 +185,7 @@ private fun NowPlayingLine(nowPlaying: NowPlayingStats, modifier: Modifier = Mod
 @Composable
 private fun StatsGrid(stats: StatsMessage?, history: StatsHistory, modifier: Modifier = Modifier) {
     if (stats == null) {
-        Placeholder("Waiting for stats…", modifier)
+        Placeholder(stringResource(R.string.waiting_stats), modifier)
         return
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -233,7 +234,7 @@ private fun ValueRow(text: String, color: Color, details: @Composable () -> Unit
 
 @Composable
 private fun CpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
-    Tile("CPU", modifier) {
+    Tile(stringResource(R.string.tile_cpu), modifier) {
         ValueRow(Format.percent(stats.cpu.total), CpuColor) {
             CoreBars(stats.cpu.cores, CpuColor, Modifier.fillMaxWidth().height(26.dp))
         }
@@ -243,10 +244,10 @@ private fun CpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifi
 
 @Composable
 private fun GpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
-    Tile("GPU", modifier) {
+    Tile(stringResource(R.string.tile_gpu), modifier) {
         val gpu = stats.gpu
         if (gpu == null) {
-            Placeholder("Not available")
+            Placeholder(stringResource(R.string.not_available))
         } else {
             ValueRow(Format.percent(gpu.utilization), GpuColor) {
                 stats.power?.gpuWatts?.let { watts ->
@@ -292,12 +293,12 @@ private fun PowerTile(stats: StatsMessage, history: StatsHistory, modifier: Modi
 @Composable
 private fun MemoryTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
     val memory = stats.memory
-    Tile("Memory", modifier) {
+    Tile(stringResource(R.string.tile_memory), modifier) {
         ValueRow(Format.bytes(memory.usedBytes), MemoryColor) {
             Column {
-                Text("of ${Format.bytes(memory.totalBytes)}", style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(R.string.memory_of, Format.bytes(memory.totalBytes)), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                Text("swap ${Format.bytes(memory.swapUsedBytes)}", style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(R.string.memory_swap, Format.bytes(memory.swapUsedBytes)), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
@@ -308,17 +309,17 @@ private fun MemoryTile(stats: StatsMessage, history: StatsHistory, modifier: Mod
 @Composable
 private fun NetworkTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
     val network = stats.network
-    Tile("Network", modifier) {
+    Tile(stringResource(R.string.tile_network), modifier) {
         val down = @Composable {
             Column {
-                Text("↓ down", style = MaterialTheme.typography.labelSmall, color = DownloadColor)
+                Text(stringResource(R.string.network_down), style = MaterialTheme.typography.labelSmall, color = DownloadColor)
                 Text(Format.bitsPerSecond(network.receivedBytesPerSecond),
                     fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
         val up = @Composable {
             Column {
-                Text("↑ up", style = MaterialTheme.typography.labelSmall, color = UploadColor)
+                Text(stringResource(R.string.network_up), style = MaterialTheme.typography.labelSmall, color = UploadColor)
                 Text(Format.bitsPerSecond(network.sentBytesPerSecond),
                     fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
@@ -339,7 +340,7 @@ private fun NetworkTile(stats: StatsMessage, history: StatsHistory, modifier: Mo
 
 @Composable
 private fun DisksTile(stats: StatsMessage, modifier: Modifier) {
-    Tile("Disks", modifier) {
+    Tile(stringResource(R.string.tile_disks), modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             stats.disks.forEach { disk ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -352,7 +353,7 @@ private fun DisksTile(stats: StatsMessage, modifier: Modifier) {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "${Format.bytes(disk.totalBytes - disk.usedBytes)} free",
+                        stringResource(R.string.disk_free, Format.bytes(disk.totalBytes - disk.usedBytes)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -371,7 +372,7 @@ private fun ActionsGrid(
     modifier: Modifier = Modifier,
 ) {
     if (actions.isEmpty()) {
-        Placeholder("No actions — edit actions.json on the Mac", modifier)
+        Placeholder(stringResource(R.string.no_actions), modifier)
         return
     }
     LazyVerticalGrid(

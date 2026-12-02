@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MacDash</string>
+
+    <!-- Power tile (agent 0.2.0+). -->
+    <string name="tile_power">Puissance</string>
+    <string name="temperature_chip">Puce %1$s</string>
+    <string name="temperature_ssd">SSD %1$s</string>
+
+    <!-- Now Playing in the header (agent 0.3.0+). -->
+    <string name="now_playing_paused">En pause</string>
+
+    <!-- Claude page (agent 0.3.0+). -->
+    <string name="claude_title">Claude Code</string>
+    <string name="claude_today">Aujourd’hui</string>
+    <string name="claude_output_tokens">Sortie</string>
+    <string name="claude_input_tokens">Entrée</string>
+    <string name="claude_cache_tokens">Cache lu</string>
+    <string name="claude_sessions">Sessions</string>
+    <string name="claude_state_waiting">À vous</string>
+    <string name="claude_state_working">En cours</string>
+    <string name="claude_just_now">à l’instant</string>
+    <string name="claude_no_sessions">Aucune session Claude Code ces 30 dernières minutes.</string>
+    <string name="claude_needs_agent">Mettez l’agent Mac à jour (0.3.0) pour voir Claude Code ici.</string>
+    <string name="page_dashboard">Tableau de bord</string>
+    <string name="page_claude">Claude</string>
+
+    <!-- Connect screen. -->
+    <string name="connect_usb_title">USB</string>
+    <string name="connect_usb_hint">Branchez le téléphone et lancez scripts/usb-connect.sh sur le Mac (adb reverse). Aucun code de jumelage requis.</string>
+    <string name="connect_usb">Connecter en USB</string>
+    <string name="connect_wifi_title">Wi-Fi</string>
+    <string name="connect_searching">Recherche de Mac sur ce réseau…</string>
+    <string name="connect_host">IP ou nom du Mac</string>
+    <string name="connect_port">Port</string>
+    <string name="connect_code">Code de jumelage (dans la barre des menus du Mac)</string>
+    <string name="connect_wifi">Connecter en Wi-Fi</string>
+    <string name="status_connecting">Connexion à %1$s…</string>
+    <string name="status_retrying">Impossible de joindre %1$s (%2$s). Nouvel essai dans %3$d s.</string>
+    <string name="status_connected">Connecté à %1$s</string>
+    <string name="connection_closed">Connexion fermée</string>
+    <string name="stop">Arrêter</string>
+
+    <!-- Dashboard. -->
+    <string name="header_connected">Connecté</string>
+    <string name="header_retrying">Reconnexion dans %1$d s · %2$s</string>
+    <string name="header_reconnecting">Reconnexion…</string>
+    <string name="header_disconnected">Déconnecté</string>
+    <string name="disconnect">Se déconnecter</string>
+    <string name="waiting_stats">En attente des données…</string>
+    <string name="tile_cpu">CPU</string>
+    <string name="tile_gpu">GPU</string>
+    <string name="not_available">Non disponible</string>
+    <string name="tile_memory">Mémoire</string>
+    <string name="memory_of">sur %1$s</string>
+    <string name="memory_swap">swap %1$s</string>
+    <string name="tile_network">Réseau</string>
+    <string name="network_down">↓ reçu</string>
+    <string name="network_up">↑ envoyé</string>
+    <string name="tile_disks">Disques</string>
+    <string name="disk_free">%1$s libres</string>
+    <string name="no_actions">Aucune action — modifiez actions.json sur le Mac</string>
+    <string name="action_failed">Échec de l’action</string>
+    <string name="not_connected">Non connecté</string>
+
+    <!-- Default buttons and the agent's messages, in the phone's language. -->
+    <string name="action_play_pause">Lire/Pause</string>
+    <string name="action_previous">Précédent</string>
+    <string name="action_next">Suivant</string>
+    <string name="action_mute">Muet</string>
+    <string name="action_activity">Activité</string>
+    <string name="action_screenshot">Capture</string>
+    <string name="action_lock">Verrouiller</string>
+    <string name="agent_token_required">Code de jumelage requis</string>
+    <string name="agent_wrong_token">Code de jumelage incorrect</string>
+    <string name="agent_malformed">Le Mac n’a pas compris le panneau. Mettez les deux apps à jour.</string>
+    <string name="agent_unknown_action">Ce bouton n’existe plus sur le Mac.</string>
+    <string name="agent_accessibility">Autorisez MacDash Agent dans Accessibilité sur le Mac.</string>
+</resources>

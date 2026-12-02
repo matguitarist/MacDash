@@ -24,4 +24,56 @@
     <string name="claude_needs_agent">Update the Mac agent to 0.3.0 to see Claude Code here.</string>
     <string name="page_dashboard">Dashboard</string>
     <string name="page_claude">Claude</string>
+
+    <!-- Connect screen. -->
+    <string name="connect_usb_title">USB</string>
+    <string name="connect_usb_hint">Plug the phone in and run scripts/usb-connect.sh on the Mac (adb reverse). No pairing code needed.</string>
+    <string name="connect_usb">Connect over USB</string>
+    <string name="connect_wifi_title">Wi-Fi</string>
+    <string name="connect_searching">Looking for Macs on this network…</string>
+    <string name="connect_host">Mac IP or hostname</string>
+    <string name="connect_port">Port</string>
+    <string name="connect_code">Pairing code (shown in the Mac menu bar)</string>
+    <string name="connect_wifi">Connect over Wi-Fi</string>
+    <string name="status_connecting">Connecting to %1$s…</string>
+    <string name="status_retrying">Can\'t reach %1$s (%2$s). Retrying in %3$ds.</string>
+    <string name="status_connected">Connected to %1$s</string>
+    <string name="connection_closed">Connection closed</string>
+    <string name="stop">Stop</string>
+
+    <!-- Dashboard. -->
+    <string name="header_connected">Connected</string>
+    <string name="header_retrying">Reconnecting in %1$ds · %2$s</string>
+    <string name="header_reconnecting">Reconnecting…</string>
+    <string name="header_disconnected">Disconnected</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="waiting_stats">Waiting for stats…</string>
+    <string name="tile_cpu">CPU</string>
+    <string name="tile_gpu">GPU</string>
+    <string name="not_available">Not available</string>
+    <string name="tile_memory">Memory</string>
+    <string name="memory_of">of %1$s</string>
+    <string name="memory_swap">swap %1$s</string>
+    <string name="tile_network">Network</string>
+    <string name="network_down">↓ down</string>
+    <string name="network_up">↑ up</string>
+    <string name="tile_disks">Disks</string>
+    <string name="disk_free">%1$s free</string>
+    <string name="no_actions">No actions — edit actions.json on the Mac</string>
+    <string name="action_failed">Action failed</string>
+    <string name="not_connected">Not connected</string>
+
+    <!-- Default buttons and the agent's messages, in the phone's language. -->
+    <string name="action_play_pause">Play/Pause</string>
+    <string name="action_previous">Previous</string>
+    <string name="action_next">Next</string>
+    <string name="action_mute">Mute</string>
+    <string name="action_activity">Activity</string>
+    <string name="action_screenshot">Screenshot</string>
+    <string name="action_lock">Lock</string>
+    <string name="agent_token_required">Pairing code required</string>
+    <string name="agent_wrong_token">Wrong pairing code</string>
+    <string name="agent_malformed">The Mac didn\'t understand the panel. Update both apps.</string>
+    <string name="agent_unknown_action">This button no longer exists on the Mac.</string>
+    <string name="agent_accessibility">Allow MacDash Agent in Accessibility on the Mac.</string>
 </resources>

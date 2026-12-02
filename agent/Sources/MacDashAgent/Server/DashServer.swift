@@ -225,6 +225,8 @@ nonisolated final class DashServer: @unchecked Sendable {
     }
 
     // MARK: - Sending
+    // Text sent to the phone stays English, as PROTOCOL.md says: the panel shows
+    // the messages it knows in the phone's language, not the Mac's.
 
     private func sendHello(to client: Client) {
         let hello = HelloMessage(protocolVersion: protocolVersion,

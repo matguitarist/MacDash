@@ -17,6 +17,8 @@ final class AgentController: ObservableObject {
     @Published private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
     /// Why the login item isn't on, or what's still needed; nil when all is well.
     @Published private(set) var loginItemNote: String?
+    /// macOS waits for the owner to allow the login item in System Settings.
+    @Published private(set) var loginNeedsApproval = false
     @Published private(set) var installedTerminals: [TerminalApp] = TerminalApps.installed
     @Published private(set) var terminal: TerminalApp = TerminalApps.preferred
     let pairingToken = PairingToken.loadOrCreate()
@@ -106,10 +108,11 @@ final class AgentController: ObservableObject {
     func refreshLoginItemStatus() {
         let status = SMAppService.mainApp.status
         opensAtLogin = status == .enabled
+        loginNeedsApproval = canOpenAtLogin && status == .requiresApproval
         if !canOpenAtLogin {
-            loginItemNote = "Available in MacDash Agent.app (scripts/build-agent-app.sh)."
+            loginItemNote = String(localized: "Available in MacDash Agent.app (scripts/build-agent-app.sh).")
         } else if status == .requiresApproval {
-            loginItemNote = "Allow MacDash Agent in System Settings › Login Items."
+            loginItemNote = String(localized: "Allow MacDash Agent in System Settings › Login Items.")
         } else if status == .enabled || status == .notRegistered {
             loginItemNote = nil
         }

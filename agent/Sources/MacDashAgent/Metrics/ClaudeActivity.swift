@@ -165,7 +165,8 @@ actor ClaudeScanner {
         }
         // Subagents write into the same log; the session's state is the main thread's.
         if object["isSidechain"] as? Bool == true { return }
-        if let cwd = object["cwd"] as? String { state.project = (cwd as NSString).lastPathComponent }
+        // The folder the session started in names it; a later `cd` doesn't rename it.
+        if state.project == nil, let cwd = object["cwd"] as? String { state.project = (cwd as NSString).lastPathComponent }
 
         let timestamp = (object["timestamp"] as? String).flatMap { isoFormatter.date(from: $0) }
         if let timestamp { state.lastActivity = max(state.lastActivity ?? timestamp, timestamp) }

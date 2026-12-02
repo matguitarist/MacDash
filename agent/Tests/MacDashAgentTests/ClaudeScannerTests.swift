@@ -107,6 +107,14 @@ struct ClaudeScannerTests {
         #expect(stats.sessions.first?.state == "working")
     }
 
+    @Test func theStartingFolderNamesTheSession() async throws {
+        let moved = assistant("m2", stop: "end_turn", output: 1, secondsAgo: 5)
+            .replacingOccurrences(of: "/Users/me/Developer/Demo", with: "/Users/me/Developer/Demo/panel")
+        _ = try write("a.jsonl", [user(30), moved])
+        let stats = try #require(await ClaudeScanner(root: root).scan(now: now))
+        #expect(stats.sessions.first?.project == "Demo")
+    }
+
     @Test func noProjectsFolderMeansNoClaudeField() async {
         let missing = root.appendingPathComponent("nope")
         #expect(await ClaudeScanner(root: missing).scan(now: now) == nil)

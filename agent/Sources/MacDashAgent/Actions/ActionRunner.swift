@@ -72,7 +72,7 @@ nonisolated final class ActionRunner {
                 let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
                 let errorText = String(data: errorData, encoding: .utf8)?
                     .trimmingCharacters(in: .whitespacesAndNewlines)
-                completion(.failure(errorText?.isEmpty == false ? errorText! : "Exit code \(finished.terminationStatus)"))
+                completion(.failure(errorText?.isEmpty == false ? errorText! : "Exit code \(Int(finished.terminationStatus))"))
             }
         }
         do {
