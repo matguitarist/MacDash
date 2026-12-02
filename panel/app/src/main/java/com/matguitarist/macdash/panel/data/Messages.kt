@@ -46,6 +46,19 @@ data class NetworkStats(
 @Serializable
 data class DiskStats(val name: String, val usedBytes: Long, val totalBytes: Long)
 
+/** Added in agent 0.2.0; every field may be missing. */
+@Serializable
+data class ThermalStats(
+    val socCelsius: Double? = null,
+    val ssdCelsius: Double? = null,
+    /** "nominal", "fair", "serious" or "critical" (macOS thermal pressure). */
+    val state: String = "nominal",
+)
+
+/** Added in agent 0.2.0; every field may be missing. */
+@Serializable
+data class PowerStats(val systemWatts: Double? = null, val gpuWatts: Double? = null)
+
 @Serializable
 data class StatsMessage(
     val timestamp: Long,
@@ -54,6 +67,8 @@ data class StatsMessage(
     val gpu: GpuStats? = null,
     val network: NetworkStats,
     val disks: List<DiskStats> = emptyList(),
+    val thermal: ThermalStats? = null,
+    val power: PowerStats? = null,
 )
 
 @Serializable

@@ -78,11 +78,12 @@ The phone remembers the last connection and reconnects on its own (cable unplugg
 
 Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/actions.json`. Edit it, then **Reload Actions**; the phone updates immediately. Action kinds: `openApp`, `openURL`, `shortcut`, `keys`, `media`, `shell`. See [PROTOCOL.md](PROTOCOL.md#actions-file).
 
-## Status (v0.1)
+## Status (v0.2)
 
-**Built and checked (2026-12-01):** the agent builds clean (`swift build`, `build-agent-app.sh`); the panel builds with no Kotlin warnings (JDK 21, `./gradlew :app:assembleDebug`). The agent was tested over the real protocol, over loopback and over the LAN with no token, a wrong token, and the right one. The panel was run on a Pixel 7 Pro over USB: live stats, Bonjour discovery, auto-reconnect, and action buttons (success flash) all work.
+**Built and checked (2026-12-01, 0.2.0):** the agent builds clean (`swift build`, `build-agent-app.sh`); the panel builds with no Kotlin warnings (JDK 21, `./gradlew :app:assembleDebug`). The agent was tested over the real protocol, over loopback and over the LAN with no token, a wrong token, and the right one. The panel was run on a Pixel 7 Pro over USB: live stats, Bonjour discovery, auto-reconnect, and action buttons (success flash) all work.
 
 **Features:**
+- Power tile (0.2.0): whole-Mac watts with a sparkline, chip and SSD temperatures (colored when macOS reports thermal pressure), GPU watts in the GPU tile
 - CPU total + per core, memory (Activity Monitor's definition) + swap, GPU utilization, network up/down (Mbps), disk free per volume
 - Sparklines (60 s history), landscape and portrait layouts, clock in the header
 - Action buttons with success/failure flash
@@ -90,7 +91,6 @@ Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/ac
 - Screen stays on, system bars hidden
 
 **Next ideas:**
-- [ ] Temperatures and power (SMC / IOReport on Apple silicon)
 - [ ] Now Playing (artwork, title, progress)
 - [ ] TLS with a certificate pinned by QR code
 - [ ] Ping / jitter tile (gateway, ISP, 1.1.1.1)

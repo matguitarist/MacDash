@@ -24,13 +24,15 @@ data class StatsHistory(
     val memory: List<Float> = emptyList(),
     val download: List<Float> = emptyList(),
     val upload: List<Float> = emptyList(),
+    val power: List<Float> = emptyList(),
 ) {
-    fun append(cpu: Float, gpu: Float, memory: Float, download: Float, upload: Float) = StatsHistory(
+    fun append(cpu: Float, gpu: Float, memory: Float, download: Float, upload: Float, power: Float) = StatsHistory(
         cpu = this.cpu.appendCapped(cpu),
         gpu = this.gpu.appendCapped(gpu),
         memory = this.memory.appendCapped(memory),
         download = this.download.appendCapped(download),
         upload = this.upload.appendCapped(upload),
+        power = this.power.appendCapped(power),
     )
 
     private fun List<Float>.appendCapped(value: Float) = (this + value).takeLast(MAX_POINTS)
@@ -76,6 +78,7 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
                         memory = memoryPercent,
                         download = stats.network.receivedBytesPerSecond.toFloat(),
                         upload = stats.network.sentBytesPerSecond.toFloat(),
+                        power = (stats.power?.systemWatts ?: 0.0).toFloat(),
                     )
                 }
             }

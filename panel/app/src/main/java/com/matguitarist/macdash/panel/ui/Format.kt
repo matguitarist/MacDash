@@ -16,6 +16,14 @@ object Format {
     fun bitsPerSecond(bytesPerSecond: Long): String =
         scale(bytesPerSecond * 8.0, bitUnits, 1000.0)
 
+    /** "32 W", "3.6 W": one decimal only under 10 W, where it means something. */
+    fun watts(value: Double): String =
+        if (value >= 10) String.format(Locale.US, "%.0f W", value)
+        else String.format(Locale.US, "%.1f W", value)
+
+    /** "54 °C". The space is a no-break space (U+00A0) so the unit never wraps alone. */
+    fun celsius(value: Double): String = String.format(Locale.US, "%.0f °C", value)
+
     private fun scale(value: Double, units: List<String>, step: Double): String {
         var scaled = value
         var unitIndex = 0

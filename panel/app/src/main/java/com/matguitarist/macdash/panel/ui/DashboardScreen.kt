@@ -27,7 +27,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import com.matguitarist.macdash.panel.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +57,16 @@ private val MemoryColor = Color(0xFF81C784)
 private val DownloadColor = Color(0xFF4DB6AC)
 private val UploadColor = Color(0xFFFFB74D)
 private val DiskColor = Color(0xFF90A4AE)
+private val PowerColor = Color(0xFFFFD54F)
+private val WarmColor = Color(0xFFFFB74D)
+private val HotColor = Color(0xFFE57373)
+
+/**
+ * True in portrait: tiles are narrow (about 120 dp in a row of three on a
+ * Pixel 7 Pro) but tall, so a tile's details go under its big number. In
+ * landscape they're wide and short, so details sit beside it.
+ */
+private val LocalStackDetails = compositionLocalOf { false }
 
 @Composable
 fun DashboardScreen(
@@ -66,6 +80,7 @@ fun DashboardScreen(
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    CompositionLocalProvider(LocalStackDetails provides !isLandscape) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -83,6 +98,7 @@ fun DashboardScreen(
             StatsGrid(stats, history, Modifier.weight(1.4f))
             ActionsGrid(hello.actions, actionFeedback, onRunAction, columns = 4, modifier = Modifier.weight(1f))
         }
+    }
     }
 }
 
@@ -144,6 +160,10 @@ private fun StatsGrid(stats: StatsMessage?, history: StatsHistory, modifier: Mod
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CpuTile(stats, history, Modifier.weight(1f).fillMaxHeight())
             GpuTile(stats, history, Modifier.weight(1f).fillMaxHeight())
+            // Agents before 0.2.0, and Macs without sensors, send neither field.
+            if (stats.power != null || stats.thermal != null) {
+                PowerTile(stats, history, Modifier.weight(1f).fillMaxHeight())
+            }
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MemoryTile(stats, history, Modifier.weight(1f).fillMaxHeight())
@@ -159,16 +179,24 @@ private fun BigValue(text: String, color: Color) {
 }
 
 /**
- * The big number with its details to the right, bottom-aligned. Keeping the
- * details beside the value (not under it) leaves the tile's height to the
- * sparkline; stacked, they were cut off in landscape on a 6.7" phone.
+ * The big number with its details. In landscape the details sit to the right,
+ * bottom-aligned, leaving the tile's short height to the sparkline (stacked,
+ * they were cut off on a 6.7" phone). In portrait they go underneath, since
+ * side by side they were cut off instead (see [LocalStackDetails]).
  */
 @Composable
-private fun ValueRow(text: String, color: Color, trailing: @Composable () -> Unit = {}) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        BigValue(text, color)
-        Spacer(Modifier.width(12.dp))
-        Box(Modifier.weight(1f).padding(bottom = 6.dp)) { trailing() }
+private fun ValueRow(text: String, color: Color, details: @Composable () -> Unit = {}) {
+    if (LocalStackDetails.current) {
+        Column {
+            BigValue(text, color)
+            details()
+        }
+    } else {
+        Row(verticalAlignment = Alignment.Bottom) {
+            BigValue(text, color)
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f).padding(bottom = 6.dp)) { details() }
+        }
     }
 }
 
@@ -189,8 +217,43 @@ private fun GpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifi
         if (gpu == null) {
             Placeholder("Not available")
         } else {
-            BigValue(Format.percent(gpu.utilization), GpuColor)
+            ValueRow(Format.percent(gpu.utilization), GpuColor) {
+                stats.power?.gpuWatts?.let { watts ->
+                    Text(Format.watts(watts), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
             Sparkline(history.gpu, GpuColor, Modifier.fillMaxWidth().weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun PowerTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
+    val systemWatts = stats.power?.systemWatts
+    val thermal = stats.thermal
+    // macOS thermal pressure colors the chip temperature; nominal stays quiet.
+    val chipColor = when (thermal?.state) {
+        "fair" -> WarmColor
+        "serious", "critical" -> HotColor
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Tile(stringResource(R.string.tile_power), modifier) {
+        ValueRow(systemWatts?.let(Format::watts) ?: "–", PowerColor) {
+            Column {
+                thermal?.socCelsius?.let {
+                    Text(stringResource(R.string.temperature_chip, Format.celsius(it)),
+                        style = MaterialTheme.typography.bodySmall, color = chipColor, maxLines = 1)
+                }
+                thermal?.ssdCelsius?.let {
+                    Text(stringResource(R.string.temperature_ssd, Format.celsius(it)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
+        }
+        if (systemWatts != null) {
+            Sparkline(history.power, PowerColor, Modifier.fillMaxWidth().weight(1f), maxValue = null)
         }
     }
 }
@@ -215,17 +278,24 @@ private fun MemoryTile(stats: StatsMessage, history: StatsHistory, modifier: Mod
 private fun NetworkTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
     val network = stats.network
     Tile("Network", modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        val down = @Composable {
             Column {
                 Text("↓ down", style = MaterialTheme.typography.labelSmall, color = DownloadColor)
                 Text(Format.bitsPerSecond(network.receivedBytesPerSecond),
-                    fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
+        }
+        val up = @Composable {
             Column {
                 Text("↑ up", style = MaterialTheme.typography.labelSmall, color = UploadColor)
                 Text(Format.bitsPerSecond(network.sentBytesPerSecond),
-                    fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
+        }
+        if (LocalStackDetails.current) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { down(); up() }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { down(); up() }
         }
         // Both lines share one auto scale so their heights compare honestly.
         val peak = ((history.download + history.upload).maxOrNull() ?: 0f).coerceAtLeast(1f)

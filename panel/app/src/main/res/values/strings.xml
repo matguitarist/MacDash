@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MacDash</string>
+
+    <!-- Power tile (agent 0.2.0+). -->
+    <string name="tile_power">Power</string>
+    <string name="temperature_chip">Chip %1$s</string>
+    <string name="temperature_ssd">SSD %1$s</string>
 </resources>
