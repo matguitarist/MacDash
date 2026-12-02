@@ -33,6 +33,8 @@ cat > "$app_bundle/Contents/Info.plist" <<PLIST
     <key>CFBundleDevelopmentRegion</key> <string>en</string>
     <key>CFBundleLocalizations</key>
     <array><string>en</string><string>fr</string></array>
+    <key>CFBundleIconName</key>      <string>AppIcon</string>
+    <key>CFBundleIconFile</key>      <string>AppIcon</string>
     <key>CFBundleName</key>            <string>$app_name</string>
     <key>CFBundleIdentifier</key>      <string>$bundle_id</string>
     <key>CFBundleExecutable</key>      <string>MacDashAgent</string>
@@ -57,6 +59,14 @@ xcrun xcstringstool compile "$agent_dir/Localization/Localizable.xcstrings" \
     --output-directory "$app_bundle/Contents/Resources"
 mkdir -p "$app_bundle/Contents/Resources/en.lproj" "$app_bundle/Contents/Resources/fr.lproj"
 cp "$agent_dir/Localization/fr.lproj/InfoPlist.strings" "$app_bundle/Contents/Resources/fr.lproj/"
+
+echo "→ Icon"
+# Icon/AppIcon.icon -> Resources/Assets.car + AppIcon.icns, rebuilt when it changed.
+car="$project_root/Resources/Assets.car"
+if [[ ! -f "$car" || -n "$(find "$project_root/Icon/AppIcon.icon" -newer "$car" | head -1)" ]]; then
+    "$project_root/tools/make_icon.sh"
+fi
+cp -X "$car" "$project_root/Resources/AppIcon.icns" "$app_bundle/Contents/Resources/"
 
 echo "→ Ad-hoc signing"
 codesign --force --sign - "$app_bundle"
