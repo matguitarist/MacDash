@@ -58,7 +58,7 @@ nonisolated final class ActionRunner {
 
     // MARK: - Processes
 
-    private func runProcess(_ path: String, arguments: [String], completion: @escaping @Sendable (ActionOutcome) -> Void) {
+    func runProcess(_ path: String, arguments: [String], completion: @escaping @Sendable (ActionOutcome) -> Void) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
@@ -84,7 +84,7 @@ nonisolated final class ActionRunner {
 
     // MARK: - Keyboard
 
-    private func postKeyCombo(_ combo: String) -> ActionOutcome {
+    func postKeyCombo(_ combo: String) -> ActionOutcome {
         guard AXIsProcessTrusted() else { return .failure("Accessibility permission needed") }
 
         guard let (keyCode, flags) = KeyCodes.event(for: combo) else { return .failure("Unknown key in \"\(combo)\"") }

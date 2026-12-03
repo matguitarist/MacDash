@@ -40,6 +40,12 @@ nonisolated struct StatsMessage: Encodable, Sendable {
     let nowPlaying: NowPlayingStats?
     /// Added in agent 0.3.0. Claude Code sessions and today's tokens.
     let claude: ClaudeStats?
+    /// Added in agent 0.5.0. Thimble's Today and Inbox; omitted until the first read.
+    let tasks: TasksStats?
+    /// Added in agent 0.5.0. Whether someone is at the Mac.
+    let presence: PresenceStats?
+    /// Added in agent 0.5.0. Sound output, microphone and keep-awake, for the Controls page.
+    let controls: ControlsStats?
 }
 
 nonisolated struct CPUStats: Encodable, Sendable {
@@ -147,6 +153,58 @@ nonisolated struct ClaudeModelUsage: Encodable, Sendable {
     let cacheWriteTokens: Int
 }
 
+nonisolated struct TasksStats: Encodable, Sendable, Equatable {
+    /// At most 30 of each, in Thimble's order.
+    let today: [TaskItem]
+    let inbox: [TaskItem]
+    let todayTotal: Int
+    let inboxTotal: Int
+    /// Why the lists couldn't be read: "Thimble isn't installed", or the command's own error.
+    let problem: String?
+
+    static func failed(_ problem: String) -> TasksStats {
+        TasksStats(today: [], inbox: [], todayTotal: 0, inboxTotal: 0, problem: problem)
+    }
+}
+
+/// One task as `thimble tasks list --json` gives it; only what the phone shows is kept.
+nonisolated struct TaskItem: Codable, Sendable, Equatable {
+    let id: String
+    let title: String
+    let project: String?
+    let heading: String?
+    /// YYYY-MM-DD.
+    let deadline: String?
+}
+
+nonisolated struct PresenceStats: Encodable, Sendable {
+    /// Seconds since the last keyboard, mouse or trackpad event.
+    let idleSeconds: Int
+    let screenLocked: Bool
+    let displaysAsleep: Bool
+}
+
+nonisolated struct ControlsStats: Encodable, Sendable {
+    /// Devices that can play sound, as the Sound menu lists them.
+    let outputs: [AudioDeviceInfo]
+    /// The current output's id.
+    let output: String?
+    /// 0–1; omitted when the device sets its own volume (most HDMI displays).
+    let volume: Double?
+    let muted: Bool?
+    /// Name of the current input; omitted when the Mac has no microphone.
+    let microphone: String?
+    let microphoneMuted: Bool?
+    /// The Mac doesn't sleep on its own while this is on (set from the phone).
+    let keepAwake: Bool
+}
+
+nonisolated struct AudioDeviceInfo: Encodable, Sendable, Equatable {
+    /// Core Audio's device UID: stable across restarts.
+    let id: String
+    let name: String
+}
+
 nonisolated struct ActionResultMessage: Encodable, Sendable {
     let type = "actionResult"
     let id: String
@@ -170,6 +228,14 @@ nonisolated struct IncomingEnvelope: Decodable {
     let id: String?
     /// `reorderActions`: every action ID, in the new order.
     let ids: [String]?
+    /// `control`: which one (output, volume, mute, microphone, keepAwake, lockScreen, sleepDisplays).
+    let name: String?
+    /// `control`: mute, microphone, keepAwake.
+    let on: Bool?
+    /// `control`: volume, 0–1.
+    let level: Double?
+    /// `control`: output, a device id from `controls.outputs`.
+    let device: String?
 }
 
 // MARK: - Encoding helper

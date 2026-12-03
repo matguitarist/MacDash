@@ -96,6 +96,10 @@ class DashClient(private val scope: CoroutineScope) {
         socket?.takeIf { _status.value is ConnectionStatus.Connected }
             ?.send(MessageCodec.runAction(actionId)) ?: false
 
+    /** Sends a message made by [MessageCodec]; false if not connected. */
+    fun send(text: String): Boolean =
+        socket?.takeIf { _status.value is ConnectionStatus.Connected }?.send(text) ?: false
+
     /**
      * Sends the buttons' new order and shows it at once; the Mac answers with a
      * hello in that order, or with its own order if it refused. False if not connected.

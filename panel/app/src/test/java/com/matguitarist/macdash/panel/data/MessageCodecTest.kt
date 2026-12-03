@@ -103,4 +103,33 @@ class MessageCodecTest {
         assertEquals("""{"type":"auth","token":"K7QX4M"}""", MessageCodec.auth("K7QX4M"))
         assertEquals("""{"type":"runAction","id":"play-pause"}""", MessageCodec.runAction("play-pause"))
     }
+
+    @Test
+    fun agent050PagesDecode() {
+        val stats = stats(
+            """,
+            "tasks":{"today":[{"id":"685ef831","title":"Pick a real name","project":"MacDash Roadmap","deadline":"2026-12-05"}],
+                "inbox":[],"todayTotal":1,"inboxTotal":0},
+            "presence":{"idleSeconds":402,"screenLocked":false,"displaysAsleep":true},
+            "controls":{"outputs":[{"id":"BuiltInSpeakerDevice","name":"Mac mini Speakers"}],
+                "output":"BuiltInSpeakerDevice","volume":0.5,"microphone":"Scarlett","microphoneMuted":true,"keepAwake":false}
+            """
+        )
+        assertEquals("Pick a real name", stats.tasks!!.today.single().title)
+        assertNull(stats.tasks!!.today.single().heading)
+        assertNull(stats.tasks!!.problem)
+        assertTrue(stats.presence!!.displaysAsleep)
+        assertEquals(0.5, stats.controls!!.volume!!, 0.0)
+        assertNull(stats.controls!!.muted)
+        assertEquals(true, stats.controls!!.microphoneMuted)
+    }
+
+    @Test
+    fun controlsSendOnlyTheirOwnField() {
+        assertEquals("""{"type":"control","name":"volume","level":0.42}""", MessageCodec.control("volume", level = 0.42))
+        assertEquals("""{"type":"control","name":"microphone","on":true}""", MessageCodec.control("microphone", on = true))
+        assertEquals("""{"type":"control","name":"lockScreen"}""", MessageCodec.control("lockScreen"))
+        assertEquals("""{"type":"completeTask","id":"685ef831"}""", MessageCodec.completeTask("685ef831"))
+        assertEquals("""{"type":"focusSession","id":"0804384b"}""", MessageCodec.focusSession("0804384b"))
+    }
 }

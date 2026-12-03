@@ -22,7 +22,7 @@ nonisolated struct ClientSummary: Identifiable, Equatable, Sendable {
 nonisolated final class DashServer: @unchecked Sendable {
     static let defaultPort: UInt16 = 8765
     static let bonjourType = "_macdash._tcp"
-    static let agentVersion = "0.4.0"
+    static let agentVersion = "0.5.0"
 
     typealias ListeningHandler = @MainActor @Sendable (_ listening: Bool, _ error: String?) -> Void
     typealias ClientsHandler = @MainActor @Sendable ([ClientSummary]) -> Void
@@ -42,12 +42,15 @@ nonisolated final class DashServer: @unchecked Sendable {
     /// Where the main-actor Now Playing monitor drops its answers.
     var nowPlayingBox: NowPlayingBox { metrics.nowPlaying }
     var claudeBox: ClaudeBox { metrics.claude }
+    var tasksBox: TasksBox { metrics.tasks }
     private let actionStore: ActionStore
     private let actionRunner = ActionRunner()
 
     private var listener: NWListener?
     private var clients: [ObjectIdentifier: Client] = [:]
     private var statsTimer: DispatchSourceTimer?
+    /// Tasks the phone completed, and when: only these can be reopened (Undo), for 10 minutes.
+    private var completedFromPhone: [String: Date] = [:]
 
     private final class Client: @unchecked Sendable {
         let connection: NWConnection
@@ -256,8 +259,69 @@ nonisolated final class DashServer: @unchecked Sendable {
             let handler = onActionsReordered
             Task { @MainActor in handler(list) }
 
+        case "focusSession":
+            guard client.isAuthenticated else { return }
+            let resultID = "session:" + (message.id ?? "")
+            guard let id = message.id,
+                  let session = metrics.claude.value?.sessions.first(where: { $0.id == id }) else {
+                send(ActionResultMessage(id: resultID, ok: false, message: "That session is gone"), to: client)
+                return
+            }
+            let title = session.title
+            Task { @MainActor [weak self] in
+                let outcome = SessionFocus.focus(title: title)
+                guard let self else { return }
+                self.queue.async {
+                    self.send(ActionResultMessage(id: resultID, ok: outcome.ok, message: outcome.message), to: client)
+                }
+            }
+
+        case "completeTask", "reopenTask":
+            guard client.isAuthenticated else { return }
+            handleTask(message, from: client)
+
+        case "control":
+            guard client.isAuthenticated else { return }
+            let resultID = "control:" + (message.name ?? "")
+            metrics.controls.apply(message, runner: actionRunner) { [weak self] outcome in
+                // Success shows in the next stats; only a failure needs words.
+                guard !outcome.ok, let self else { return }
+                self.queue.async {
+                    self.send(ActionResultMessage(id: resultID, ok: false, message: outcome.message), to: client)
+                }
+            }
+
         default:
             send(ErrorMessage(message: "Unknown message type: \(message.type)"), to: client)
+        }
+    }
+
+    // MARK: - Tasks
+
+    /// The phone may complete a task it was shown (Today or Inbox), and reopen one
+    /// it completed in the last 10 minutes: never any other task.
+    private func handleTask(_ message: IncomingEnvelope, from client: Client) {
+        let id = message.id ?? ""
+        let resultID = "task:" + id
+        let completing = message.type == "completeTask"
+        completedFromPhone = completedFromPhone.filter { Date().timeIntervalSince($0.value) < 600 }
+        let shown = metrics.tasks.value.map { ($0.today + $0.inbox).contains { $0.id == id } } ?? false
+        guard completing ? shown : completedFromPhone[id] != nil else {
+            send(ActionResultMessage(id: resultID, ok: false, message: "That task is gone"), to: client)
+            return
+        }
+        let box = metrics.tasks
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let outcome = completing ? ThimbleCLI.complete(id) : ThimbleCLI.reopen(id)
+            // Read the lists again at once, so every phone sees the change now.
+            if outcome.ok { box.set(ThimbleCLI.readLists()) }
+            guard let self else { return }
+            self.queue.async {
+                if outcome.ok {
+                    if completing { self.completedFromPhone[id] = Date() } else { self.completedFromPhone[id] = nil }
+                }
+                self.send(ActionResultMessage(id: resultID, ok: outcome.ok, message: outcome.message), to: client)
+            }
         }
     }
 

@@ -73,7 +73,14 @@ Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't r
                  "cacheReadTokens": 92854191, "cacheWriteTokens": 2300000 } ],
     "limits": { "fiveHour": { "usedPercent": 6, "resetsAt": 1796163600000 },
                 "week": { "usedPercent": 38, "resetsAt": 1796644800000 }, "readAt": 1796155140000 }
-  }
+  },
+  "tasks": { "today": [ { "id": "685ef831", "title": "Pick a real name", "project": "MacDash Roadmap",
+                          "heading": "General", "deadline": "2026-12-05" } ],
+             "inbox": [], "todayTotal": 1, "inboxTotal": 0 },
+  "presence": { "idleSeconds": 402, "screenLocked": false, "displaysAsleep": false },
+  "controls": { "outputs": [ { "id": "BuiltInSpeakerDevice", "name": "Mac mini Speakers" } ],
+                "output": "BuiltInSpeakerDevice", "volume": 0.5, "muted": false,
+                "microphone": "Scarlett 2i2 4th Gen", "microphoneMuted": false, "keepAwake": false }
 }
 ```
 
@@ -91,6 +98,9 @@ Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't r
 | `power.gpuWatts` | IOReport `Energy Model` → `GPU Energy`, as a delta between samples (missing in the first one). The CPU counters in that group read 0 on M4, so CPU power isn't sent |
 | `nowPlaying` | Music or Spotify over Apple Events (one consent prompt per player), only while that player runs, every 2 s while a panel is connected. A playing player wins over a paused one. `artworkURL` comes from Spotify only. macOS 15.4+ doesn't let apps read the system-wide Now Playing, so browser video isn't covered |
 | `claude` | Claude Code session logs, `~/.claude/projects/*/*.jsonl`, read incrementally every 5 s while a panel is connected. `sessions`: active in the last 30 min, at most 8; `state` is `waiting` when Claude's last reply ended its turn, else `working`. `today`: tokens since local midnight per model, each reply counted once. `limits` (added after 0.3.0, older panels ignore it): the plan's 5-hour and weekly limits from `~/.claude/thimble/limits.json`, which Thimble's status line command (`thimble usage-hook`) rewrites each time Claude Code refreshes its status line; omitted when the file is missing. `usedPercent` is 0–100; past `resetsAt` the panel shows the window as started over. Prompts and replies never leave the Mac |
+| `tasks` (0.5.0) | Thimble's Today and Inbox, at most 30 of each, from `thimble tasks list --today/--inbox --json` every 20 s while a panel is connected, and again right after the phone completes or reopens a task. `problem` (English) replaces the lists when they can't be read: `Thimble isn't installed` (no `thimble` in `~/.local/bin`, `/opt/homebrew/bin` or `/usr/local/bin`), `Thimble didn't answer` (10 s), or the command's own error. Omitted until the first read |
+| `presence` (0.5.0) | `CGEventSource` seconds since the last input event, `CGSessionCopyCurrentDictionary` (screen locked), `CGDisplayIsAsleep` on the main display. The panel rests its screen when nobody is at the Mac |
+| `controls` (0.5.0) | Core Audio: visible devices with output streams, the default output, its virtual main volume (0–1) and mute, the default input's name and whether it's muted (mute switch, or level 0 for microphones without one). `volume`, `muted`, `microphone` and `microphoneMuted` are left out when the device doesn't have them. `keepAwake`: whether the agent holds a PreventUserIdleSystemSleep assertion |
 | `disks` | Local, browsable volumes; free = "available for important usage" (Finder's number). Refreshed every ~10 s |
 
 ### `actionResult`
@@ -123,6 +133,37 @@ The phone only ever sends an **action ID**. What the action does is defined in `
 ```
 
 Sent when a button is held and dragged to a new place. `ids` must be exactly the current action IDs in a new order: the phone can move buttons, never add, remove or change one. The agent saves the order to `actions.json` and sends `hello` to every phone. If the IDs don't match (the list changed on the Mac meanwhile), it answers `error` "Couldn't move the button" and sends `hello` with its own order. Agents before 0.4.0 answer "Unknown message type: reorderActions".
+
+### `focusSession` (agent 0.5.0)
+```json
+{ "type": "focusSession", "id": "0804384b" }
+```
+
+Brings forward the terminal tab of a session the agent listed in `claude.sessions`. Claude Code puts the session's title in the terminal's title, so the agent finds the tab by its title through Accessibility (the chosen terminal first, then any other known one that's open). Failures answer `actionResult` with id `session:<id>`: `Accessibility permission needed`, `That session is gone`, or `No terminal tab shows this session` (the terminal still comes forward). Success sends nothing; the Mac coming forward is the answer.
+
+### `completeTask` / `reopenTask` (agent 0.5.0)
+```json
+{ "type": "completeTask", "id": "685ef831" }
+```
+
+Completes a task from `tasks.today` or `tasks.inbox` with `thimble tasks complete`; `reopenTask` undoes it, and only for tasks this agent completed in the last 10 minutes. The phone can't touch any other task. Both answer `actionResult` with id `task:<id>` (`That task is gone` when the id isn't allowed), and every phone gets fresh `tasks` in the next stats.
+
+### `control` (agent 0.5.0)
+```json
+{ "type": "control", "name": "volume", "level": 0.42 }
+```
+
+| `name` | Field | Does |
+|---|---|---|
+| `output` | `device`: an id from `controls.outputs` | Makes it the sound output |
+| `volume` | `level`: 0–1 | Sets the output's volume (and unmutes when above 0) |
+| `mute` | `on` | Mutes or unmutes the output |
+| `microphone` | `on` | Mutes or unmutes the input; without a mute switch, sets its level to 0 and back |
+| `keepAwake` | `on` | Holds or releases a "prevent idle sleep" assertion (released when the agent quits) |
+| `lockScreen` | | Control-Command-Q (needs Accessibility) |
+| `sleepDisplays` | | `pmset displaysleepnow` |
+
+Success shows in the next `stats`; only a failure answers, as `actionResult` with id `control:<name>`.
 
 ## Actions file
 

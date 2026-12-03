@@ -44,6 +44,7 @@ final class AgentController: ObservableObject {
         })
     private lazy var nowPlaying = NowPlayingMonitor(box: server.nowPlayingBox)
     private lazy var claude = ClaudeMonitor(box: server.claudeBox)
+    private lazy var tasks = TasksMonitor(box: server.tasksBox)
 
     /// Now Playing is only asked while a panel is there to show it.
     private func clientsChanged(_ clients: [ClientSummary]) {
@@ -51,9 +52,11 @@ final class AgentController: ObservableObject {
         if clients.isEmpty {
             nowPlaying.stop()
             claude.stop()
+            tasks.stop()
         } else {
             nowPlaying.start()
             claude.start()
+            tasks.start()
         }
     }
 

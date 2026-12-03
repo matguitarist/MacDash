@@ -15,6 +15,10 @@ nonisolated final class MetricsCollector {
     let nowPlaying = NowPlayingBox()
     /// Filled by ClaudeMonitor; read here.
     let claude = ClaudeBox()
+    /// Filled by TasksMonitor and after the phone completes a task; read here.
+    let tasks = TasksBox()
+    /// Sound and power controls; the server applies the phone's changes through it.
+    let controls = MacControls()
 
     /// Disks are refreshed every N samples (≈10 s at the default 1 s interval).
     private let diskRefreshInterval = 10
@@ -37,6 +41,9 @@ nonisolated final class MetricsCollector {
                             thermal: temperatureSampler.sample(),
                             power: powerSampler.sample(),
                             nowPlaying: nowPlaying.value,
-                            claude: claude.value)
+                            claude: claude.value,
+                            tasks: tasks.value,
+                            presence: PresenceSampler.sample(),
+                            controls: controls.state())
     }
 }
