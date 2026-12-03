@@ -20,6 +20,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,8 +47,8 @@ import com.matguitarist.macdash.panel.data.ClaudeLimits
 import com.matguitarist.macdash.panel.data.ClaudeSession
 import com.matguitarist.macdash.panel.data.ClaudeStats
 
-private val WaitingColor = Color(0xFFFFB74D)
-private val WorkingColor = Color(0xFF66BB6A)
+internal val WaitingColor = Color(0xFFFFB74D)
+internal val WorkingColor = Color(0xFF66BB6A)
 private val TokenColor = Color(0xFFD97757)
 private val LimitHighColor = Color(0xFFEF5350)
 
@@ -50,10 +57,25 @@ private const val STALE_LIMITS_MS = 15 * DateUtils.MINUTE_IN_MILLIS
 
 /** Second page: Claude Code's plan limits, today's tokens and sessions on the Mac. */
 @Composable
-fun ClaudeScreen(claude: ClaudeStats?, now: Long, modifier: Modifier = Modifier) {
+fun ClaudeScreen(
+    claude: ClaudeStats?,
+    now: Long,
+    chimeOn: Boolean,
+    onChime: (Boolean) -> Unit,
+    onFocusSession: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.claude_title), style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold)
+        PageTitle(stringResource(R.string.claude_title)) {
+            // The chime when a session hands the turn back; its state in the icon and in words for TalkBack.
+            IconToggleButton(checked = chimeOn, onCheckedChange = onChime) {
+                Icon(
+                    if (chimeOn) Icons.Filled.NotificationsActive else Icons.Filled.NotificationsOff,
+                    contentDescription = stringResource(if (chimeOn) R.string.claude_chime_on else R.string.claude_chime_off),
+                    tint = if (chimeOn) WaitingColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (claude == null) {
             Placeholder(stringResource(R.string.claude_needs_agent))
             return@Column
@@ -75,7 +97,7 @@ fun ClaudeScreen(claude: ClaudeStats?, now: Long, modifier: Modifier = Modifier)
                 Placeholder(stringResource(R.string.claude_no_sessions))
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(claude.sessions, key = { it.id }) { SessionRow(it, now) }
+                    items(claude.sessions, key = { it.id }) { SessionRow(it, now, onFocusSession) }
                 }
             }
         }
@@ -171,7 +193,7 @@ private fun TokenFigure(label: String, value: Long, color: Color) {
 }
 
 @Composable
-private fun SessionRow(session: ClaudeSession, now: Long) {
+private fun SessionRow(session: ClaudeSession, now: Long, onFocus: (String) -> Unit) {
     val waiting = session.state == "waiting"
     val stateText = stringResource(if (waiting) R.string.claude_state_waiting else R.string.claude_state_working)
     val stateColor = if (waiting) WaitingColor else WorkingColor
@@ -184,7 +206,12 @@ private fun SessionRow(session: ClaudeSession, now: Long) {
 
     Row(
         // One row reads as one item to TalkBack: "title, Your turn, project · model · 2 min ago".
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 6.dp),
+        // A tap brings the session's terminal tab forward on the Mac.
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = stringResource(R.string.claude_show_on_mac)) { onFocus(session.id) }
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = 6.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(shape = CircleShape, color = stateColor, modifier = Modifier.size(10.dp)) {}

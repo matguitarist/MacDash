@@ -141,6 +141,51 @@ data class ClaudeModelUsage(
     val cacheWriteTokens: Long = 0,
 )
 
+/** Added in agent 0.5.0: Thimble's Today and Inbox. */
+@Serializable
+data class TasksStats(
+    val today: List<TaskItem> = emptyList(),
+    val inbox: List<TaskItem> = emptyList(),
+    val todayTotal: Int = 0,
+    val inboxTotal: Int = 0,
+    /** Why the lists couldn't be read, in English ("Thimble isn't installed"…). */
+    val problem: String? = null,
+)
+
+@Serializable
+data class TaskItem(
+    val id: String,
+    val title: String,
+    val project: String? = null,
+    val heading: String? = null,
+    /** YYYY-MM-DD. */
+    val deadline: String? = null,
+)
+
+/** Added in agent 0.5.0: whether someone is at the Mac. */
+@Serializable
+data class PresenceStats(
+    val idleSeconds: Int = 0,
+    val screenLocked: Boolean = false,
+    val displaysAsleep: Boolean = false,
+)
+
+/** Added in agent 0.5.0: what the Controls page shows. */
+@Serializable
+data class ControlsStats(
+    val outputs: List<AudioDevice> = emptyList(),
+    val output: String? = null,
+    /** 0–1; null when the output sets its own volume. */
+    val volume: Double? = null,
+    val muted: Boolean? = null,
+    val microphone: String? = null,
+    val microphoneMuted: Boolean? = null,
+    val keepAwake: Boolean = false,
+)
+
+@Serializable
+data class AudioDevice(val id: String, val name: String)
+
 @Serializable
 data class StatsMessage(
     val timestamp: Long,
@@ -153,6 +198,9 @@ data class StatsMessage(
     val power: PowerStats? = null,
     val nowPlaying: NowPlayingStats? = null,
     val claude: ClaudeStats? = null,
+    val tasks: TasksStats? = null,
+    val presence: PresenceStats? = null,
+    val controls: ControlsStats? = null,
 )
 
 @Serializable
@@ -202,6 +250,32 @@ object MessageCodec {
         put("type", "reorderActions")
         put("ids", JsonArray(ids.map(::JsonPrimitive)))
     })
+
+    /** Brings the session's terminal tab forward on the Mac (agent 0.5.0). */
+    fun focusSession(sessionId: String): String = encode(buildJsonObject {
+        put("type", "focusSession")
+        put("id", sessionId)
+    })
+
+    fun completeTask(taskId: String): String = encode(buildJsonObject {
+        put("type", "completeTask")
+        put("id", taskId)
+    })
+
+    fun reopenTask(taskId: String): String = encode(buildJsonObject {
+        put("type", "reopenTask")
+        put("id", taskId)
+    })
+
+    /** One change on the Controls page; only the field the control uses is sent. */
+    fun control(name: String, on: Boolean? = null, level: Double? = null, device: String? = null): String =
+        encode(buildJsonObject {
+            put("type", "control")
+            put("name", name)
+            on?.let { put("on", it) }
+            level?.let { put("level", it) }
+            device?.let { put("device", it) }
+        })
 
     private fun encode(message: JsonObject): String = message.toString()
 }

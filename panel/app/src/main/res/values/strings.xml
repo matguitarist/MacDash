@@ -88,4 +88,61 @@
     <string name="agent_update_to_move">Update the Mac agent to move buttons.</string>
     <string name="action_move_earlier">Move earlier</string>
     <string name="action_move_later">Move later</string>
+    <!-- Agent 0.5.0: Claude alerts. -->
+    <string name="claude_chime_on">Chime when Claude needs you: on</string>
+    <string name="claude_chime_off">Chime when Claude needs you: off</string>
+    <string name="claude_show_on_mac">Show on the Mac</string>
+    <string name="alert_your_turn">Your turn: %1$s</string>
+    <string name="alert_others">+%1$d more</string>
+    <string name="alert_tap_to_open">Tap to open on the Mac</string>
+    <string name="alert_dismiss">Dismiss</string>
+    <string name="rest_claude_waiting">Claude · your turn (%1$d)</string>
+
+    <!-- Agent 0.5.0: Thimble page. Thimble's own words for its lists. -->
+    <string name="today_title">Thimble</string>
+    <string name="today_today">Today</string>
+    <string name="today_inbox">Inbox</string>
+    <string name="today_nothing">Nothing for today.</string>
+    <string name="today_inbox_empty">The Inbox is empty.</string>
+    <string name="today_more">%1$d more in Thimble</string>
+    <string name="today_complete">Complete %1$s</string>
+    <string name="today_due">Due %1$s</string>
+    <string name="today_completed">Completed: %1$s</string>
+    <string name="today_undo">Undo</string>
+    <string name="today_needs_agent">Update the Mac agent to 0.5.0 to see Thimble here.</string>
+
+    <!-- Agent 0.5.0: Controls page. -->
+    <string name="controls_title">Controls</string>
+    <string name="controls_needs_agent">Update the Mac agent to 0.5.0 to use the controls.</string>
+    <string name="controls_sound">Sound</string>
+    <string name="controls_mute">Mute</string>
+    <string name="controls_unmute">Unmute</string>
+    <string name="controls_fixed_volume">This output sets its own volume</string>
+    <string name="controls_volume">Volume</string>
+    <string name="controls_output">Output</string>
+    <string name="controls_microphone">Microphone</string>
+    <string name="controls_no_microphone">No microphone on this Mac.</string>
+    <string name="controls_microphone_muted">Microphone muted</string>
+    <string name="controls_microphone_on">Microphone on</string>
+    <string name="controls_mac">Mac</string>
+    <string name="controls_keep_awake">Keep awake</string>
+    <string name="controls_keep_awake_hint">The Mac won\'t go to sleep on its own</string>
+    <string name="controls_lock">Lock</string>
+    <string name="controls_sleep_displays">Sleep displays</string>
+
+    <!-- Agent 0.5.0 messages. -->
+    <string name="agent_no_tab">Couldn\'t find this session\'s tab on the Mac.</string>
+    <string name="agent_session_gone">That session is no longer active.</string>
+    <string name="agent_task_gone">That task changed in Thimble. Try again.</string>
+    <string name="agent_no_thimble">Thimble\'s command isn\'t installed on the Mac.</string>
+    <string name="agent_thimble_silent">Thimble didn\'t answer on the Mac.</string>
+    <string name="agent_output_gone">That sound output is no longer connected.</string>
+    <string name="agent_output_failed">Couldn\'t change the sound output.</string>
+    <string name="agent_fixed_volume">This output sets its own volume.</string>
+    <string name="agent_volume_failed">Couldn\'t change the volume.</string>
+    <string name="agent_mute_failed">This output can\'t be muted.</string>
+    <string name="agent_no_microphone">No microphone on the Mac.</string>
+    <string name="agent_microphone_failed">This microphone can\'t be muted.</string>
+    <string name="agent_awake_failed">Couldn\'t keep the Mac awake.</string>
+    <string name="agent_update_needed">Update the Mac agent to use this.</string>
 </resources>

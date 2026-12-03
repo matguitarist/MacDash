@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -294,6 +295,19 @@ fun iconFor(name: String): ImageVector = when (name) {
     "web" -> Icons.Filled.Language
     "app" -> Icons.Filled.Apps
     else -> Icons.Filled.TouchApp
+}
+
+/**
+ * A page's title, the same height on every page (room for one 48 dp button at
+ * the end), so swiping doesn't make the title jump.
+ */
+@Composable
+fun PageTitle(text: String, trailing: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f))
+        trailing()
+    }
 }
 
 /** Small filler used when a tile has no data yet. */

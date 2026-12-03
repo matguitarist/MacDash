@@ -18,7 +18,10 @@ struct MessageTests {
                      thermal: thermal,
                      power: power,
                      nowPlaying: nil,
-                     claude: nil)
+                     claude: nil,
+                     tasks: nil,
+                     presence: nil,
+                     controls: nil)
     }
 
     /// Older panels and Intel Macs rely on missing fields being left out, not null.
