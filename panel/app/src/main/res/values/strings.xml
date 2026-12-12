@@ -159,4 +159,5 @@
     <string name="agent_microphone_failed">This microphone can\'t be muted.</string>
     <string name="agent_awake_failed">Couldn\'t keep the Mac awake.</string>
     <string name="agent_update_needed">Update the Mac agent to use this.</string>
+    <string name="backdrop_picker">Background color</string>
 </resources>

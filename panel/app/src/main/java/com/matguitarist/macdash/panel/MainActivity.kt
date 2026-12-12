@@ -24,6 +24,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.Icon
+import com.matguitarist.macdash.panel.data.ConnectionSettings
+import io.github.matguitarist.androidlib.glass.GlassBackdropPreset
 import io.github.matguitarist.androidlib.glass.GlassPlatter
 import io.github.matguitarist.androidlib.glass.LocalGlassStrength
 import io.github.matguitarist.androidlib.glass.LocalTiltLight
@@ -178,13 +185,17 @@ private fun PanelApp(viewModel: PanelViewModel) {
     }
     val (shiftX, shiftY) = PanelRules.shiftSteps[shiftStep]
 
-    val backdrop = remember { ambientGlassBackdrop() }
+    val appContext = LocalContext.current
+    val settings = remember(appContext) { ConnectionSettings(appContext) }
+    var preset by remember { mutableStateOf(GlassBackdropPreset.fromId(settings.loadBackdropId())) }
+    var pickingColor by remember { mutableStateOf(false) }
+    val backdrop = remember(preset) { ambientGlassBackdrop(preset) }
     val backdropPan = remember { mutableStateOf(0.5f) }
     val tiltLight = rememberTiltLight()
 
     CompositionLocalProvider(
         LocalTiltLight provides tiltLight,
-        LocalGlassStrength provides 0.45f,
+        LocalGlassStrength provides 0.42f,
         LocalPanelBackdrop provides PanelBackdrop(backdrop) { backdropPan.value },
     ) {
     Box(Modifier.fillMaxSize()) {
@@ -281,6 +292,19 @@ private fun PanelApp(viewModel: PanelViewModel) {
                             )
                         }
                     }
+                    AnimatedVisibility(
+                        visible = pickingColor,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp),
+                    ) {
+                        BackdropColorPicker(
+                            selected = preset,
+                            onSelect = { chosen ->
+                                preset = chosen
+                                settings.saveBackdropId(chosen.id)
+                                pickingColor = false
+                            },
+                        )
+                    }
                     PageStrip(
                         pages = pages,
                         current = pagerState.currentPage,
@@ -292,6 +316,8 @@ private fun PanelApp(viewModel: PanelViewModel) {
                             }
                         },
                         onSelect = { target -> scope.launch { pagerState.animateScrollToPage(target) } },
+                        colorPickerOpen = pickingColor,
+                        onToggleColorPicker = { pickingColor = !pickingColor },
                         modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp),
                     )
                 }
@@ -351,6 +377,8 @@ private fun PageStrip(
     current: Int,
     statusFor: (PanelPage) -> PageDotStatus,
     onSelect: (Int) -> Unit,
+    colorPickerOpen: Boolean,
+    onToggleColorPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val backdrop = LocalPanelBackdrop.current
@@ -408,6 +436,61 @@ private fun PageStrip(
                         maxLines = 1,
                     )
                 }
+            }
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(if (colorPickerOpen) Color.White.copy(alpha = 0.2f) else Color.Transparent)
+                    .clickable(onClick = onToggleColorPicker)
+                    .padding(6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Palette,
+                    contentDescription = stringResource(R.string.backdrop_picker),
+                    tint = if (colorPickerOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Floating Liquid Glass swatch bar for switching MacDash's ambient backdrop color. */
+@Composable
+private fun BackdropColorPicker(
+    selected: GlassBackdropPreset,
+    onSelect: (GlassBackdropPreset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val backdrop = LocalPanelBackdrop.current
+    val shape = RoundedCornerShape(22.dp)
+    Box(modifier.clip(shape)) {
+        GlassPlatter(
+            wallpaper = backdrop.image,
+            wallpaperX = backdrop.pan,
+            frosted = true,
+            dark = true,
+            shape = shape,
+            blur = 14.dp,
+            modifier = Modifier.matchParentSize(),
+            clip = false,
+        )
+        Row(
+            Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassBackdropPreset.entries.forEach { preset ->
+                val isSelected = preset == selected
+                Box(
+                    Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(Color(preset.swatchArgb))
+                        .then(if (isSelected) Modifier.border(2.dp, Color.White, CircleShape) else Modifier.border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape))
+                        .clickable { onSelect(preset) },
+                )
             }
         }
     }

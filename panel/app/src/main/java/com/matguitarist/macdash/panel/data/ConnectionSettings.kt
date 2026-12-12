@@ -25,8 +25,19 @@ class ConnectionSettings(context: Context) {
             .apply()
     }
 
+    fun loadBackdropId(): String? = prefs.getString(KEY_BACKDROP, null)
+
+    fun saveBackdropId(id: String) {
+        prefs.edit().putString(KEY_BACKDROP, id).apply()
+    }
+
     fun clear() {
-        prefs.edit().clear().apply()
+        prefs.edit()
+            .remove(KEY_HOST)
+            .remove(KEY_PORT)
+            .remove(KEY_TOKEN)
+            .remove(KEY_CERT_FP)
+            .apply()
     }
 
     companion object {
@@ -35,5 +46,6 @@ class ConnectionSettings(context: Context) {
         private const val KEY_PORT = "port"
         private const val KEY_TOKEN = "token"
         private const val KEY_CERT_FP = "certFingerprint"
+        private const val KEY_BACKDROP = "backdrop"
     }
 }

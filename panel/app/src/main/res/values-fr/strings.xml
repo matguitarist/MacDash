@@ -159,4 +159,5 @@
     <string name="agent_microphone_failed">Ce micro ne peut pas être coupé.</string>
     <string name="agent_awake_failed">Impossible de garder le Mac éveillé.</string>
     <string name="agent_update_needed">Mettez l’agent Mac à jour pour utiliser ceci.</string>
+    <string name="backdrop_picker">Couleur de fond</string>
 </resources>

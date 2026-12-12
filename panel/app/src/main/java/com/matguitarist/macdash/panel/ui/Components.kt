@@ -233,24 +233,25 @@ fun ActionButton(
     val interactions = remember { MutableInteractionSource() }
     val tap by rememberUpdatedState(onClick)
     val scale by animateFloatAsState(if (lifted) 1.08f else 1f, label = "lift")
-    val background by animateColorAsState(
+    val tintOverlay by animateColorAsState(
         targetValue = when (feedback) {
-            true -> Color(0xFF1E5631)
-            false -> Color(0xFF6B1F1F)
-            null -> if (lifted) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
+            true -> Color(0x8824B85A)
+            false -> Color(0x88E53935)
+            null -> if (lifted) Color.White.copy(alpha = 0.14f) else Color.Transparent
         },
         label = "actionFeedback",
     )
-    Column(
+    val backdrop = LocalPanelBackdrop.current
+    val shape = remember { ContinuousCornerShape(16.dp) }
+    Box(
         modifier = modifier
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
                 shadowElevation = if (lifted) 12.dp.toPx() else 0f
-                shape = RoundedCornerShape(16.dp)
+                this.shape = shape
             }
-            .clip(RoundedCornerShape(16.dp))
-            .background(background)
+            .maskClip(shape)
             .indication(interactions, ripple())
             .semantics { role = Role.Button; onClick { tap(); true } }
             .pointerInput(Unit) {
@@ -273,25 +274,44 @@ fun ActionButton(
                     // Held: not a tap. The grid's own gesture moves the button.
                     interactions.tryEmit(PressInteraction.Cancel(press))
                 }
-            }
-            .padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = iconFor(action.icon),
-            contentDescription = null,
-            modifier = Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.primary,
+        GlassPlatter(
+            wallpaper = backdrop.image,
+            wallpaperX = backdrop.pan,
+            frosted = true,
+            dark = true,
+            shape = shape,
+            blur = 14.dp,
+            modifier = Modifier.matchParentSize(),
+            clip = false,
         )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = actionTitle(action.title),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (tintOverlay != Color.Transparent) {
+            Box(Modifier.matchParentSize().background(tintOverlay))
+        }
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = iconFor(action.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = actionTitle(action.title),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 
