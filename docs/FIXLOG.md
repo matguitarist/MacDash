@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-11 Scanning a QR code crashed the release panel
+
+Symptom: tapping Scan QR on the Connect screen closed MacDash immediately (`NullPointerException: Attempt to invoke virtual method 'java.lang.Class java.lang.Object.getClass()' on a null object reference` in `zzny.<init>`). At launch, `ComponentDiscovery` logged `NoSuchMethodException: com.google.mlkit.common.internal.CommonComponentRegistrar.<init> []` and `VisionCommonRegistrar.<init> []`.
+Cause: `firebase-components:16.1.0` (pulled in by `play-services-code-scanner:16.1.0`) ships `-keep class * implements com.google.firebase.components.ComponentRegistrar` with no member clause. Under R8 full mode, keeping a class without `{ <init>(); }` still strips its no-arg constructor, so `MlKitInitProvider` never registers `SharedPrefManager` and `GmsBarcodeScanning.getClient` passes `null` into `zzny`.
+Fix: added `-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }` in `panel/app/proguard-rules.pro` and guarded it with `ProguardRulesTest`.
+Rule: In R8 full mode, any library whose consumer rules use `-keep class ...` without `{ <init>(); }` for reflective instantiation needs an explicit `<init>();` keep rule in the app's `proguard-rules.pro`.
+
 ## 2026-12-02 Jumping to a Claude session switched back to the old tab
 
 Symptom: tapping a session on the phone pressed the right Ghostty tab, yet the tab that was showing stayed in front.
