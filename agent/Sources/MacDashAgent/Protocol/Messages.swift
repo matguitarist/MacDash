@@ -40,6 +40,8 @@ nonisolated struct StatsMessage: Encodable, Sendable {
     let nowPlaying: NowPlayingStats?
     /// Added in agent 0.3.0. Claude Code sessions and today's tokens.
     let claude: ClaudeStats?
+    /// Added in agent 0.6.0. Gemini / Antigravity sessions and today's tokens.
+    let gemini: GeminiStats?
     /// Added in agent 0.5.0. Thimble's Today and Inbox; omitted until the first read.
     let tasks: TasksStats?
     /// Added in agent 0.5.0. Whether someone is at the Mac.
@@ -151,6 +153,47 @@ nonisolated struct ClaudeModelUsage: Encodable, Sendable {
     let outputTokens: Int
     let cacheReadTokens: Int
     let cacheWriteTokens: Int
+}
+
+nonisolated struct GeminiStats: Encodable, Sendable {
+    /// Sessions active in the last 30 minutes, most recent first (at most 8).
+    let sessions: [GeminiSession]
+    /// Tokens since local midnight, per model.
+    let today: [GeminiModelUsage]
+    /// Account quota groups from `agy usage --json` (Gemini Models, Claude and GPT models).
+    let limits: GeminiLimits?
+}
+
+nonisolated struct GeminiLimits: Encodable, Sendable, Equatable {
+    let groups: [GeminiLimitGroup]
+    /// When `agy usage --json` last reported them. Unix time in milliseconds.
+    let readAt: Int64
+}
+
+nonisolated struct GeminiLimitGroup: Encodable, Sendable, Equatable {
+    let name: String
+    let fiveHour: ClaudeLimitWindow?
+    let week: ClaudeLimitWindow?
+}
+
+nonisolated struct GeminiSession: Encodable, Sendable {
+    /// First 8 characters of the conversation id.
+    let id: String
+    let title: String
+    /// Folder name of the session's workspace.
+    let project: String
+    /// "working" (agent's turn) or "waiting" (idle: your turn).
+    let state: String
+    /// Unix time in milliseconds.
+    let lastActivity: Int64
+    let model: String?
+}
+
+nonisolated struct GeminiModelUsage: Encodable, Sendable {
+    let model: String
+    let inputTokens: Int
+    let outputTokens: Int
+    let cacheReadTokens: Int
 }
 
 nonisolated struct TasksStats: Encodable, Sendable, Equatable {

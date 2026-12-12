@@ -15,6 +15,8 @@ nonisolated final class MetricsCollector {
     let nowPlaying = NowPlayingBox()
     /// Filled by ClaudeMonitor; read here.
     let claude = ClaudeBox()
+    /// Filled by GeminiMonitor; read here.
+    let gemini = GeminiBox()
     /// Filled by TasksMonitor and after the phone completes a task; read here.
     let tasks = TasksBox()
     /// Sound and power controls; the server applies the phone's changes through it.
@@ -42,6 +44,7 @@ nonisolated final class MetricsCollector {
                             power: powerSampler.sample(),
                             nowPlaying: nowPlaying.value,
                             claude: claude.value,
+                            gemini: gemini.value,
                             tasks: tasks.value,
                             presence: PresenceSampler.sample(),
                             controls: controls.state())

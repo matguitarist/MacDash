@@ -831,6 +831,36 @@
         }
       }
     },
+    "Hide QR": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer le code QR"
+          }
+        }
+      }
+    },
+    "Scan in MacDash on your phone to connect over encrypted Wi-Fi.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scannez dans MacDash sur votre téléphone pour une connexion Wi-Fi chiffrée."
+          }
+        }
+      }
+    },
+    "Show QR": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code QR"
+          }
+        }
+      }
+    },
     "Windows": {
       "localizations": {
         "fr": {

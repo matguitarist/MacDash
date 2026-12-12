@@ -53,12 +53,22 @@ object Format {
         }
     }
 
-    /** "claude-opus-5-5" → "Opus 5.5"; anything else unchanged. Product names stay as Anthropic writes them. */
+    /**
+     * "claude-opus-5-5" → "Opus 5.5", "gemini-4-neon-medium" → "Gemini 4 Neon";
+     * anything else unchanged. Product names stay as their makers write them.
+     */
     fun modelName(model: String): String {
-        val match = Regex("""^claude-([a-z]+)-(\d+)(?:-(\d+))?""").find(model) ?: return model
-        val (family, major, minor) = match.destructured
-        val version = if (minor.isEmpty() || minor.length > 2) major else "$major.$minor"
-        return family.replaceFirstChar { it.uppercase() } + " " + version
+        Regex("""^claude-([a-z]+)-(\d+)(?:-(\d+))?""").find(model)?.let { match ->
+            val (family, major, minor) = match.destructured
+            val version = if (minor.isEmpty() || minor.length > 2) major else "$major.$minor"
+            return family.replaceFirstChar { it.uppercase() } + " " + version
+        }
+        Regex("""^gemini-(\d+(?:[.-]\d+)?)-([a-z]+)""").find(model)?.let { match ->
+            val (rawVersion, variant) = match.destructured
+            val version = rawVersion.replace('-', '.')
+            return "Gemini $version ${variant.replaceFirstChar { it.uppercase() }}"
+        }
+        return model
     }
 
     private fun scale(value: Double, units: List<String>, step: Double, locale: Locale): String {

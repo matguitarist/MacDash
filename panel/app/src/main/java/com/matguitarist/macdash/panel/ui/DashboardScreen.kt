@@ -35,6 +35,9 @@ import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextOverflow
 import com.matguitarist.macdash.panel.data.NowPlayingStats
@@ -95,6 +98,9 @@ fun DashboardScreen(
     actionFeedback: Map<String, Boolean>,
     onRunAction: (String) -> Unit,
     onMoveActions: (List<String>) -> Unit,
+    onMediaPlayPause: () -> Unit,
+    onMediaPrevious: () -> Unit,
+    onMediaNext: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -106,7 +112,7 @@ fun DashboardScreen(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Header(hello, status, stats, onDisconnect)
+        Header(hello, status, stats, onMediaPlayPause, onMediaPrevious, onMediaNext, onDisconnect)
 
         if (isLandscape) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -126,6 +132,9 @@ private fun Header(
     hello: HelloMessage,
     status: ConnectionStatus,
     stats: StatsMessage?,
+    onMediaPlayPause: () -> Unit,
+    onMediaPrevious: () -> Unit,
+    onMediaNext: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
     // Clock refreshes every second; the panel often sits on a desk as a clock too.
@@ -156,7 +165,15 @@ private fun Header(
             }
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        stats?.nowPlaying?.let { NowPlayingLine(it, Modifier.widthIn(max = 360.dp).padding(horizontal = 12.dp)) }
+        stats?.nowPlaying?.let {
+            NowPlayingLine(
+                nowPlaying = it,
+                onPlayPause = onMediaPlayPause,
+                onPrevious = onMediaPrevious,
+                onNext = onMediaNext,
+                modifier = Modifier.widthIn(max = 420.dp).padding(horizontal = 8.dp),
+            )
+        }
         Icon(statusIcon, contentDescription = null, tint = statusColor, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Text(
@@ -171,27 +188,69 @@ private fun Header(
     }
 }
 
-/** "♪ Title — Artist" with a thin progress bar, in the header. */
+/** "♪ Title — Artist" with a thin progress bar and inline media controls, in the header. */
 @Composable
-private fun NowPlayingLine(nowPlaying: NowPlayingStats, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (nowPlaying.isPlaying) Icons.Filled.MusicNote else Icons.Filled.Pause, contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                listOfNotNull(nowPlaying.title, nowPlaying.artist).joinToString(" — "),
-                style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+private fun NowPlayingLine(
+    nowPlaying: NowPlayingStats,
+    onPlayPause: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f, fill = false)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (nowPlaying.isPlaying) Icons.Filled.MusicNote else Icons.Filled.Pause,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    listOfNotNull(nowPlaying.title, nowPlaying.artist).joinToString(" — "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val duration = nowPlaying.durationSeconds
+            val position = nowPlaying.positionSeconds
+            if (duration != null && position != null && duration > 0) {
+                Spacer(Modifier.height(4.dp))
+                UsageBar((position / duration).toFloat(), MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth())
+            } else if (!nowPlaying.isPlaying) {
+                Text(
+                    stringResource(R.string.now_playing_paused),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(4.dp))
+        IconButton(onClick = onPrevious, modifier = Modifier.size(32.dp)) {
+            Icon(
+                Icons.Filled.SkipPrevious,
+                contentDescription = stringResource(R.string.action_previous),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
             )
         }
-        val duration = nowPlaying.durationSeconds
-        val position = nowPlaying.positionSeconds
-        if (duration != null && position != null && duration > 0) {
-            Spacer(Modifier.height(4.dp))
-            UsageBar((position / duration).toFloat(), MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth())
-        } else if (!nowPlaying.isPlaying) {
-            Text(stringResource(R.string.now_playing_paused), style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        IconButton(onClick = onPlayPause, modifier = Modifier.size(32.dp)) {
+            Icon(
+                if (nowPlaying.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                contentDescription = stringResource(R.string.action_play_pause),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        IconButton(onClick = onNext, modifier = Modifier.size(32.dp)) {
+            Icon(
+                Icons.Filled.SkipNext,
+                contentDescription = stringResource(R.string.action_next),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

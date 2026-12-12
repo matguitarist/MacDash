@@ -11,9 +11,14 @@ enum SessionFocus {
         guard AXIsProcessTrusted() else { return .failure("Accessibility permission needed") }
         let preferred = TerminalApps.preferred.bundleID
         let known = Set(TerminalApps.known.map(\.bundleID))
-        // The chosen terminal first, then any other one that's open.
+        // The chosen terminal first, then any other open terminal or Antigravity IDE.
         let apps = NSWorkspace.shared.runningApplications
-            .filter { known.contains($0.bundleIdentifier ?? "") }
+            .filter { app in
+                let bundle = app.bundleIdentifier ?? ""
+                if known.contains(bundle) { return true }
+                if let name = app.localizedName, name.localizedCaseInsensitiveContains("Antigravity") { return true }
+                return bundle.localizedCaseInsensitiveContains("antigravity")
+            }
             .sorted { first, _ in first.bundleIdentifier == preferred }
 
         for app in apps {

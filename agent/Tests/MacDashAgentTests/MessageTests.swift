@@ -19,6 +19,7 @@ struct MessageTests {
                      power: power,
                      nowPlaying: nil,
                      claude: nil,
+                     gemini: nil,
                      tasks: nil,
                      presence: nil,
                      controls: nil)
@@ -28,7 +29,7 @@ struct MessageTests {
     @Test func missingReadingsAreLeftOut() throws {
         let object = try json(stats())
         #expect(object["type"] as? String == "stats")
-        for key in ["gpu", "thermal", "power", "nowPlaying", "claude"] {
+        for key in ["gpu", "thermal", "power", "nowPlaying", "claude", "gemini"] {
             #expect(object[key] == nil, "\(key) should be omitted")
         }
     }

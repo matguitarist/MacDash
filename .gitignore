@@ -11,6 +11,8 @@ panel/.gradle/
 panel/.idea/
 panel/.kotlin/
 panel/local.properties
+panel/keystore.properties
+*.jks
 panel/build/
 panel/app/build/
 panel/captures/

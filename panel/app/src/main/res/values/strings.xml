@@ -32,12 +32,26 @@
     <string name="claude_needs_agent">Update the Mac agent to 0.3.0 to see Claude Code here.</string>
     <string name="page_dashboard">Dashboard</string>
     <string name="page_claude">Claude</string>
+    <string name="page_gemini">Gemini</string>
+    <string name="today_breakdown_toggle">Toggle per-model breakdown</string>
+
+    <!-- Gemini / Antigravity page (agent 0.6.0+). -->
+    <string name="gemini_title">Gemini / Antigravity</string>
+    <string name="gemini_no_sessions">No Gemini or Antigravity session in the last 30 minutes.</string>
+    <string name="gemini_needs_agent">Update the Mac agent to see Gemini here.</string>
+    <string name="gemini_chime_on">Chime when a session needs you: on</string>
+    <string name="gemini_chime_off">Chime when a session needs you: off</string>
+    <string name="gemini_limit_unused">Unused</string>
+    <string name="rest_gemini_waiting">Gemini · your turn (%1$d)</string>
 
     <!-- Connect screen. -->
     <string name="connect_usb_title">USB</string>
     <string name="connect_usb_hint">Plug the phone in and run scripts/usb-connect.sh on the Mac (adb reverse). No pairing code needed.</string>
     <string name="connect_usb">Connect over USB</string>
     <string name="connect_wifi_title">Wi-Fi</string>
+    <string name="connect_scan_qr">Scan QR code (encrypted Wi-Fi)</string>
+    <string name="connect_qr_invalid">That QR code isn\'t from MacDash.</string>
+    <string name="connect_qr_unavailable">QR scanner isn\'t available on this phone.</string>
     <string name="connect_searching">Looking for Macs on this network…</string>
     <string name="connect_host">Mac IP or hostname</string>
     <string name="connect_port">Port</string>

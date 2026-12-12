@@ -5,6 +5,7 @@ import SwiftUI
 struct MenuContentView: View {
     @ObservedObject var controller: AgentController
     @Environment(\.openWindow) private var openWindow
+    @State private var showQR = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -30,6 +31,7 @@ struct MenuContentView: View {
             controller.refreshAccessibilityStatus()
             controller.refreshLoginItemStatus()
             controller.refreshTerminals()
+            controller.refreshPairingQR()
         }
     }
 
@@ -46,11 +48,36 @@ struct MenuContentView: View {
     }
 
     private var pairingSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Wi-Fi pairing code").font(.caption).foregroundStyle(.secondary)
-            Text(controller.pairingToken)
-                .font(.system(.title2, design: .monospaced).weight(.semibold))
-                .textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Wi-Fi pairing code").font(.caption).foregroundStyle(.secondary)
+                    Text(controller.pairingToken)
+                        .font(.system(.title2, design: .monospaced).weight(.semibold))
+                        .textSelection(.enabled)
+                }
+                Spacer()
+                if controller.pairingQR != nil {
+                    Button(showQR ? String(localized: "Hide QR") : String(localized: "Show QR")) {
+                        showQR.toggle()
+                    }
+                    .controlSize(.small)
+                }
+            }
+            if showQR, let qr = controller.pairingQR {
+                HStack {
+                    Spacer()
+                    Image(nsImage: qr)
+                        .interpolation(.none)
+                        .resizable()
+                        .frame(width: 156, height: 156)
+                        .padding(8)
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
+                    Spacer()
+                }
+                Text("Scan in MacDash on your phone to connect over encrypted Wi-Fi.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Text("USB (adb reverse) doesn't need a code.")
                 .font(.caption).foregroundStyle(.secondary)
         }

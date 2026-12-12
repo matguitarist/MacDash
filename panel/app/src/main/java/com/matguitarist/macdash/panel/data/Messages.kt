@@ -141,6 +141,49 @@ data class ClaudeModelUsage(
     val cacheWriteTokens: Long = 0,
 )
 
+/** Added in agent 0.6.0: Gemini / Antigravity sessions and today's tokens. */
+@Serializable
+data class GeminiStats(
+    val sessions: List<GeminiSession> = emptyList(),
+    val today: List<GeminiModelUsage> = emptyList(),
+    /** Account quota groups from `agy usage --json`; null when unavailable. */
+    val limits: GeminiLimits? = null,
+)
+
+@Serializable
+data class GeminiLimits(
+    val groups: List<GeminiLimitGroup> = emptyList(),
+    /** When `agy usage --json` last reported them. Unix time in milliseconds. */
+    val readAt: Long = 0,
+)
+
+@Serializable
+data class GeminiLimitGroup(
+    val name: String,
+    val fiveHour: ClaudeLimitWindow? = null,
+    val week: ClaudeLimitWindow? = null,
+)
+
+@Serializable
+data class GeminiSession(
+    val id: String,
+    val title: String,
+    val project: String,
+    /** "working" (agent's turn) or "waiting" (your turn). */
+    val state: String,
+    /** Unix time in milliseconds. */
+    val lastActivity: Long,
+    val model: String? = null,
+)
+
+@Serializable
+data class GeminiModelUsage(
+    val model: String,
+    val inputTokens: Long = 0,
+    val outputTokens: Long = 0,
+    val cacheReadTokens: Long = 0,
+)
+
 /** Added in agent 0.5.0: Thimble's Today and Inbox. */
 @Serializable
 data class TasksStats(
@@ -198,6 +241,7 @@ data class StatsMessage(
     val power: PowerStats? = null,
     val nowPlaying: NowPlayingStats? = null,
     val claude: ClaudeStats? = null,
+    val gemini: GeminiStats? = null,
     val tasks: TasksStats? = null,
     val presence: PresenceStats? = null,
     val controls: ControlsStats? = null,

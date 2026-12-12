@@ -111,7 +111,7 @@ nonisolated final class ActionRunner {
         "previous": 18,     // NX_KEYTYPE_PREVIOUS
     ]
 
-    private func postMediaKey(_ name: String) -> ActionOutcome {
+    func postMediaKey(_ name: String) -> ActionOutcome {
         guard AXIsProcessTrusted() else { return .failure("Accessibility permission needed") }
         guard let keyType = Self.mediaKeyTypes[name] else { return .failure("Unknown media key: \(name)") }
 

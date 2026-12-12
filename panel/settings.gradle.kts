@@ -15,4 +15,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MacDashPanel"
+includeBuild("../../AndroidLib")
 include(":app")

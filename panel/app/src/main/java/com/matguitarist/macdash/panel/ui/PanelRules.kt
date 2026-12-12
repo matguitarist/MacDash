@@ -1,7 +1,15 @@
 package com.matguitarist.macdash.panel.ui
 
+import com.matguitarist.macdash.panel.data.ClaudeLimitWindow
 import com.matguitarist.macdash.panel.data.ClaudeSession
 import com.matguitarist.macdash.panel.data.PresenceStats
+import com.matguitarist.macdash.panel.data.StatsMessage
+
+/** Pages shown in the pager; unused tools are hidden automatically once stats arrive. */
+enum class PanelPage { Dashboard, Claude, Gemini, Today, Controls }
+
+/** Visual urgency for a page's status dot in the bottom strip. */
+enum class PageDotStatus { None, Working, Attention, Critical }
 
 /** When to chime, and when to rest the screen: plain functions, so tests can check them. */
 object PanelRules {
@@ -12,6 +20,34 @@ object PanelRules {
     /** A lost connection rests the screen after this long. */
     const val OFFLINE_GRACE_MS = 60_000L
 
+    /** Auto-hide Claude, Gemini, or Thimble when that tool isn't installed on the Mac. */
+    fun visiblePages(stats: StatsMessage?): List<PanelPage> = buildList {
+        add(PanelPage.Dashboard)
+        if (stats == null || stats.claude != null) add(PanelPage.Claude)
+        if (stats == null || stats.gemini != null) add(PanelPage.Gemini)
+        if (stats == null || (stats.tasks != null && stats.tasks.problem != "Thimble isn't installed")) {
+            add(PanelPage.Today)
+        }
+        add(PanelPage.Controls)
+    }
+
+    /** Status dot for Claude or Gemini: critical on >=90% quota, attention on waiting/pace/>=80%, green on working. */
+    fun sessionPageStatus(
+        states: List<String>,
+        windows: List<Pair<ClaudeLimitWindow?, Long>>,
+        now: Long,
+    ): PageDotStatus {
+        val criticalQuota = windows.any { (w, _) -> w != null && w.resetsAt > 0L && w.usedAt(now) >= 90.0 }
+        if (criticalQuota) return PageDotStatus.Critical
+        val waiting = states.any { it == "waiting" }
+        val highOrAhead = windows.any { (w, len) ->
+            w != null && w.resetsAt > 0L && (w.usedAt(now) >= 80.0 || w.aheadOfPace(now, len))
+        }
+        if (waiting || highOrAhead) return PageDotStatus.Attention
+        if (states.any { it == "working" }) return PageDotStatus.Working
+        return PageDotStatus.None
+    }
+
     /**
      * Sessions that just handed the turn back: working in the last stats, waiting now.
      * With no previous stats (just connected) nothing is new, so a reconnect doesn't chime.
@@ -19,6 +55,17 @@ object PanelRules {
     fun newlyWaiting(previous: Map<String, String>?, sessions: List<ClaudeSession>): List<ClaudeSession> {
         if (previous == null) return emptyList()
         return sessions.filter { it.state == "waiting" && previous[it.id] == "working" }
+    }
+
+    /** Same check for any session list given its id and state. */
+    fun <T> newlyWaitingSessions(
+        previous: Map<String, String>?,
+        sessions: List<T>,
+        idOf: (T) -> String,
+        stateOf: (T) -> String,
+    ): List<T> {
+        if (previous == null) return emptyList()
+        return sessions.filter { stateOf(it) == "waiting" && previous[idOf(it)] == "working" }
     }
 
     /**

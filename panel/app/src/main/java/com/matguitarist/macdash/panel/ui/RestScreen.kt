@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.matguitarist.macdash.panel.R
-import com.matguitarist.macdash.panel.data.ClaudeSession
 import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
@@ -53,7 +52,7 @@ private val RestTextColor = Color(0xFF5A5A5A)
  * minute, so no pixel stays lit in one spot. A tap anywhere wakes the panel.
  */
 @Composable
-fun RestScreen(waitingSessions: Int, modifier: Modifier = Modifier) {
+fun RestScreen(waitingClaude: Int, waitingGemini: Int = 0, modifier: Modifier = Modifier) {
     var now by remember { mutableStateOf(Date()) }
     var bias by remember { mutableStateOf(0f to 0f) }
     LaunchedEffect(Unit) {
@@ -73,9 +72,14 @@ fun RestScreen(waitingSessions: Int, modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.Light, color = RestTextColor)
             Text(DateFormat.getDateInstance(DateFormat.FULL).format(now), style = MaterialTheme.typography.titleMedium,
                 color = RestTextColor)
-            if (waitingSessions > 0) {
+            if (waitingClaude > 0) {
                 Spacer(Modifier.size(12.dp))
-                Text(stringResource(R.string.rest_claude_waiting, waitingSessions),
+                Text(stringResource(R.string.rest_claude_waiting, waitingClaude),
+                    style = MaterialTheme.typography.titleMedium, color = WaitingColor.copy(alpha = 0.55f))
+            }
+            if (waitingGemini > 0) {
+                Spacer(Modifier.size(if (waitingClaude > 0) 4.dp else 12.dp))
+                Text(stringResource(R.string.rest_gemini_waiting, waitingGemini),
                     style = MaterialTheme.typography.titleMedium, color = WaitingColor.copy(alpha = 0.55f))
             }
         }
@@ -88,7 +92,8 @@ fun RestScreen(waitingSessions: Int, modifier: Modifier = Modifier) {
  */
 @Composable
 fun ClaudeAlertBanner(
-    session: ClaudeSession,
+    title: String,
+    project: String,
     others: Int,
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
@@ -111,9 +116,9 @@ fun ClaudeAlertBanner(
                 Surface(shape = CircleShape, color = WaitingColor, modifier = Modifier.size(10.dp)) {}
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(stringResource(R.string.alert_your_turn, session.title), color = WaitingColor,
+                    Text(stringResource(R.string.alert_your_turn, title), color = WaitingColor,
                         style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val details = listOfNotNull(session.project,
+                    val details = listOfNotNull(project,
                         if (others > 0) stringResource(R.string.alert_others, others) else null,
                         stringResource(R.string.alert_tap_to_open)).joinToString(" · ")
                     Text(details, style = MaterialTheme.typography.bodySmall,

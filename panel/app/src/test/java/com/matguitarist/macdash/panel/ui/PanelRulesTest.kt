@@ -1,7 +1,14 @@
 package com.matguitarist.macdash.panel.ui
 
+import com.matguitarist.macdash.panel.data.ClaudeLimitWindow
 import com.matguitarist.macdash.panel.data.ClaudeSession
+import com.matguitarist.macdash.panel.data.CpuStats
+import com.matguitarist.macdash.panel.data.GeminiStats
+import com.matguitarist.macdash.panel.data.MemoryStats
+import com.matguitarist.macdash.panel.data.NetworkStats
 import com.matguitarist.macdash.panel.data.PresenceStats
+import com.matguitarist.macdash.panel.data.StatsMessage
+import com.matguitarist.macdash.panel.data.TasksStats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,5 +58,38 @@ class PanelRulesTest {
     @Test
     fun olderAgentsWithoutPresenceNeverRest() {
         assertFalse(PanelRules.shouldRest(null, connected = true, offlineSinceMs = null, lastTouchMs = longAgo, now = now))
+    }
+
+    @Test
+    fun hidesPagesForMissingTools() {
+        val base = StatsMessage(
+            timestamp = now,
+            cpu = CpuStats(1.0, listOf(1.0)),
+            memory = MemoryStats(1, 2, 0, 0),
+            network = NetworkStats(0, 0),
+            claude = null,
+            gemini = GeminiStats(),
+            tasks = TasksStats(problem = "Thimble isn't installed"),
+        )
+        assertEquals(
+            listOf(PanelPage.Dashboard, PanelPage.Gemini, PanelPage.Controls),
+            PanelRules.visiblePages(base),
+        )
+    }
+
+    @Test
+    fun statusDotReflectsSessionsAndQuotaThresholds() {
+        val future = now + 3_600_000L
+        assertEquals(PageDotStatus.None, PanelRules.sessionPageStatus(emptyList(), emptyList(), now))
+        assertEquals(PageDotStatus.Working, PanelRules.sessionPageStatus(listOf("working"), emptyList(), now))
+        assertEquals(PageDotStatus.Attention, PanelRules.sessionPageStatus(listOf("working", "waiting"), emptyList(), now))
+        assertEquals(
+            PageDotStatus.Attention,
+            PanelRules.sessionPageStatus(emptyList(), listOf(ClaudeLimitWindow(82.0, future) to ClaudeLimitWindow.FIVE_HOURS_MS), now),
+        )
+        assertEquals(
+            PageDotStatus.Critical,
+            PanelRules.sessionPageStatus(listOf("working"), listOf(ClaudeLimitWindow(92.0, future) to ClaudeLimitWindow.FIVE_HOURS_MS), now),
+        )
     }
 }

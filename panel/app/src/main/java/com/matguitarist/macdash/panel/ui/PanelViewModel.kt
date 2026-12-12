@@ -70,14 +70,18 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("panel", Context.MODE_PRIVATE)
 
-    // Claude alerts ---------------------------------------------------------
+    // Session alerts (Claude & Gemini) --------------------------------------
 
     /** Each session's state in the last stats; null until the first ones after connecting. */
     private var lastClaudeStates: Map<String, String>? = null
+    private var lastGeminiStates: Map<String, String>? = null
 
     /** Sessions that handed the turn back and haven't been looked at, newest first. */
     private val _claudeAlerts = MutableStateFlow<List<String>>(emptyList())
     val claudeAlerts: StateFlow<List<String>> = _claudeAlerts.asStateFlow()
+
+    private val _geminiAlerts = MutableStateFlow<List<String>>(emptyList())
+    val geminiAlerts: StateFlow<List<String>> = _geminiAlerts.asStateFlow()
 
     private val _chimeOn = MutableStateFlow(prefs.getBoolean(KEY_CHIME, true))
     val chimeOn: StateFlow<Boolean> = _chimeOn.asStateFlow()
@@ -112,17 +116,28 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
                 if (stats == null) {
                     _history.value = StatsHistory()
                     lastClaudeStates = null
+                    lastGeminiStates = null
                     _claudeAlerts.value = emptyList()
+                    _geminiAlerts.value = emptyList()
                     return@collect
                 }
+                var shouldChime = false
                 stats.claude?.let { claude ->
                     val fresh = PanelRules.newlyWaiting(lastClaudeStates, claude.sessions)
                     val waiting = claude.sessions.filter { it.state == "waiting" }.map { it.id }.toSet()
                     // An alert ends when its session works again or leaves the list.
                     _claudeAlerts.update { alerts -> (fresh.map { it.id } + alerts).distinct().filter { it in waiting } }
-                    if (fresh.isNotEmpty() && _chimeOn.value) chime()
+                    if (fresh.isNotEmpty()) shouldChime = true
                     lastClaudeStates = claude.sessions.associate { it.id to it.state }
                 }
+                stats.gemini?.let { gemini ->
+                    val fresh = PanelRules.newlyWaitingSessions(lastGeminiStates, gemini.sessions, { it.id }, { it.state })
+                    val waiting = gemini.sessions.filter { it.state == "waiting" }.map { it.id }.toSet()
+                    _geminiAlerts.update { alerts -> (fresh.map { it.id } + alerts).distinct().filter { it in waiting } }
+                    if (fresh.isNotEmpty()) shouldChime = true
+                    lastGeminiStates = gemini.sessions.associate { it.id to it.state }
+                }
+                if (shouldChime && _chimeOn.value) chime()
                 val memoryPercent = if (stats.memory.totalBytes > 0) {
                     stats.memory.usedBytes * 100f / stats.memory.totalBytes
                 } else 0f
@@ -211,6 +226,7 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissAlert(sessionId: String) {
         _claudeAlerts.update { it - sessionId }
+        _geminiAlerts.update { it - sessionId }
     }
 
     fun setChime(on: Boolean) {
@@ -262,6 +278,9 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
     fun setKeepAwake(on: Boolean) = sendOrComplain(MessageCodec.control("keepAwake", on = on))
     fun lockScreen() = sendOrComplain(MessageCodec.control("lockScreen"))
     fun sleepDisplays() = sendOrComplain(MessageCodec.control("sleepDisplays"))
+    fun mediaPlayPause() = sendOrComplain(MessageCodec.control("mediaPlayPause"))
+    fun mediaNext() = sendOrComplain(MessageCodec.control("mediaNext"))
+    fun mediaPrevious() = sendOrComplain(MessageCodec.control("mediaPrevious"))
 
     /** The slider sends at most every 80 ms while it moves, and always its last value. */
     fun setVolume(level: Double) {

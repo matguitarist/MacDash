@@ -26,9 +26,15 @@ final class AgentController: ObservableObject {
     @Published private(set) var terminal: TerminalApp = TerminalApps.preferred
     let pairingToken = PairingToken.loadOrCreate()
     let port = DashServer.defaultPort
+    let tlsPort = DashServer.defaultTLSPort
+    let tlsIdentity = TLSIdentity.loadOrCreate()
+    @Published private(set) var pairingQR: NSImage?
 
     private let actionStore = ActionStore()
     private lazy var server = DashServer(
+        port: port,
+        tlsPort: tlsPort,
+        tlsIdentity: tlsIdentity,
         pairingToken: pairingToken,
         actionStore: actionStore,
         onListeningChanged: { [weak self] listening, error in
@@ -44,6 +50,7 @@ final class AgentController: ObservableObject {
         })
     private lazy var nowPlaying = NowPlayingMonitor(box: server.nowPlayingBox)
     private lazy var claude = ClaudeMonitor(box: server.claudeBox)
+    private lazy var gemini = GeminiMonitor(box: server.geminiBox)
     private lazy var tasks = TasksMonitor(box: server.tasksBox)
 
     /// Now Playing is only asked while a panel is there to show it.
@@ -52,10 +59,12 @@ final class AgentController: ObservableObject {
         if clients.isEmpty {
             nowPlaying.stop()
             claude.stop()
+            gemini.stop()
             tasks.stop()
         } else {
             nowPlaying.start()
             claude.start()
+            gemini.start()
             tasks.start()
         }
     }
@@ -134,6 +143,16 @@ final class AgentController: ObservableObject {
     func refreshTerminals() {
         installedTerminals = TerminalApps.installed
         terminal = TerminalApps.preferred
+    }
+
+    func refreshPairingQR() {
+        guard let fingerprint = tlsIdentity?.fingerprint,
+              let host = NetworkSampler().sample().localAddress else {
+            pairingQR = nil
+            return
+        }
+        let uri = TLSIdentity.pairingURI(host: host, port: tlsPort, token: pairingToken, fingerprint: fingerprint)
+        pairingQR = QRCode.image(for: uri)
     }
 
     func chooseTerminal(_ app: TerminalApp) {

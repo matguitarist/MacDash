@@ -32,12 +32,26 @@
     <string name="claude_needs_agent">Mettez l’agent Mac à jour (0.3.0) pour voir Claude Code ici.</string>
     <string name="page_dashboard">Tableau de bord</string>
     <string name="page_claude">Claude</string>
+    <string name="page_gemini">Gemini</string>
+    <string name="today_breakdown_toggle">Afficher le détail par modèle</string>
+
+    <!-- Gemini / Antigravity page (agent 0.6.0+). -->
+    <string name="gemini_title">Gemini / Antigravity</string>
+    <string name="gemini_no_sessions">Aucune session Gemini ou Antigravity ces 30 dernières minutes.</string>
+    <string name="gemini_needs_agent">Mettez l’agent Mac à jour pour voir Gemini ici.</string>
+    <string name="gemini_chime_on">Son quand une session a besoin de vous : activé</string>
+    <string name="gemini_chime_off">Son quand une session a besoin de vous : désactivé</string>
+    <string name="gemini_limit_unused">Inutilisé</string>
+    <string name="rest_gemini_waiting">Gemini · à vous (%1$d)</string>
 
     <!-- Connect screen. -->
     <string name="connect_usb_title">USB</string>
     <string name="connect_usb_hint">Branchez le téléphone et lancez scripts/usb-connect.sh sur le Mac (adb reverse). Aucun code de jumelage requis.</string>
     <string name="connect_usb">Connecter en USB</string>
     <string name="connect_wifi_title">Wi-Fi</string>
+    <string name="connect_scan_qr">Scanner le code QR (Wi-Fi chiffré)</string>
+    <string name="connect_qr_invalid">Ce code QR ne vient pas de MacDash.</string>
+    <string name="connect_qr_unavailable">Le lecteur QR n’est pas disponible sur ce téléphone.</string>
     <string name="connect_searching">Recherche de Mac sur ce réseau…</string>
     <string name="connect_host">IP ou nom du Mac</string>
     <string name="connect_port">Port</string>

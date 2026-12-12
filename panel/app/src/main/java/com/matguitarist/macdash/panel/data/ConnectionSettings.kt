@@ -12,6 +12,7 @@ class ConnectionSettings(context: Context) {
             host = host,
             port = prefs.getInt(KEY_PORT, DEFAULT_PORT),
             token = prefs.getString(KEY_TOKEN, null),
+            certFingerprint = prefs.getString(KEY_CERT_FP, null),
         )
     }
 
@@ -20,6 +21,7 @@ class ConnectionSettings(context: Context) {
             .putString(KEY_HOST, target.host)
             .putInt(KEY_PORT, target.port)
             .putString(KEY_TOKEN, target.token)
+            .putString(KEY_CERT_FP, target.certFingerprint)
             .apply()
     }
 
@@ -32,5 +34,6 @@ class ConnectionSettings(context: Context) {
         private const val KEY_HOST = "host"
         private const val KEY_PORT = "port"
         private const val KEY_TOKEN = "token"
+        private const val KEY_CERT_FP = "certFingerprint"
     }
 }

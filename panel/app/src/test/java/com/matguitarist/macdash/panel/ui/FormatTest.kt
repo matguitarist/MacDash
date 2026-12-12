@@ -31,6 +31,9 @@ class FormatTest {
         assertEquals("Haiku 5.5", Format.modelName("claude-haiku-5-5"))
         // A dated snapshot keeps only the major version.
         assertEquals("Sonnet 4", Format.modelName("claude-sonnet-4-20250514"))
+        assertEquals("Gemini 4 Neon", Format.modelName("gemini-4-neon-medium"))
+        assertEquals("Gemini 3.8 Flash", Format.modelName("gemini-3.8-flash-medium"))
+        assertEquals("Gemini 2.5 Pro", Format.modelName("gemini-2.5-pro"))
         assertEquals("gpt-x", Format.modelName("gpt-x"))
     }
 

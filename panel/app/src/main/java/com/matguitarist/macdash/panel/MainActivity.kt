@@ -16,22 +16,39 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import io.github.matguitarist.androidlib.glass.GlassPlatter
+import io.github.matguitarist.androidlib.glass.LocalGlassStrength
+import io.github.matguitarist.androidlib.glass.LocalTiltLight
+import io.github.matguitarist.androidlib.glass.WallpaperCopy
+import io.github.matguitarist.androidlib.glass.ambientGlassBackdrop
+import io.github.matguitarist.androidlib.glass.rememberTiltLight
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -45,16 +62,23 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import com.matguitarist.macdash.panel.data.ClaudeLimitWindow
 import com.matguitarist.macdash.panel.ui.ClaudeAlertBanner
 import com.matguitarist.macdash.panel.ui.ControlsCallbacks
 import com.matguitarist.macdash.panel.ui.ControlsScreen
+import com.matguitarist.macdash.panel.ui.LimitHighColor
+import com.matguitarist.macdash.panel.ui.PageDotStatus
+import com.matguitarist.macdash.panel.ui.PanelPage
 import com.matguitarist.macdash.panel.ui.PanelRules
 import com.matguitarist.macdash.panel.ui.RestScreen
 import com.matguitarist.macdash.panel.ui.TodayScreen
 import com.matguitarist.macdash.panel.ui.ClaudeScreen
 import com.matguitarist.macdash.panel.ui.ConnectScreen
 import com.matguitarist.macdash.panel.ui.DashboardScreen
+import com.matguitarist.macdash.panel.ui.GeminiScreen
 import com.matguitarist.macdash.panel.ui.PanelViewModel
+import com.matguitarist.macdash.panel.ui.WaitingColor
+import com.matguitarist.macdash.panel.ui.WorkingColor
 
 class MainActivity : ComponentActivity() {
 
@@ -117,6 +141,7 @@ private fun PanelApp(viewModel: PanelViewModel) {
     val discoveredMacs by viewModel.discovery.macs.collectAsStateWithLifecycle()
 
     val alerts by viewModel.claudeAlerts.collectAsStateWithLifecycle()
+    val geminiAlerts by viewModel.geminiAlerts.collectAsStateWithLifecycle()
     val chimeOn by viewModel.chimeOn.collectAsStateWithLifecycle()
     val doneTasks by viewModel.doneTasks.collectAsStateWithLifecycle()
     val resting by viewModel.resting.collectAsStateWithLifecycle()
@@ -153,75 +178,147 @@ private fun PanelApp(viewModel: PanelViewModel) {
     }
     val (shiftX, shiftY) = PanelRules.shiftSteps[shiftStep]
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
+    val backdrop = remember { ambientGlassBackdrop() }
+    val backdropPan = remember { mutableStateOf(0.5f) }
+    val tiltLight = rememberTiltLight()
+
+    CompositionLocalProvider(
+        LocalTiltLight provides tiltLight,
+        LocalGlassStrength provides 0.45f,
+        LocalPanelBackdrop provides PanelBackdrop(backdrop) { backdropPan.value },
+    ) {
+    Box(Modifier.fillMaxSize()) {
+        WallpaperCopy(backdrop, wallpaperX = { backdropPan.value }, modifier = Modifier.fillMaxSize())
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            containerColor = Color.Transparent,
+        ) { padding ->
         val currentHello = hello
         val contentModifier = Modifier.fillMaxSize().padding(padding)
         if (currentHello != null) {
-            // Keep showing the last data while reconnecting instead of jumping screens.
-            // Swipe between the dashboard and the Claude page.
-            val pagerState = rememberPagerState(pageCount = { PAGE_COUNT })
+            val pages = remember(stats?.claude != null, stats?.gemini != null, stats?.tasks?.problem) {
+                PanelRules.visiblePages(stats)
+            }
+            val pagerState = rememberPagerState(pageCount = { pages.size })
+            backdropPan.value = if (pages.size <= 1) 0.5f else {
+                ((pagerState.currentPage + pagerState.currentPageOffsetFraction) / (pages.size - 1)).coerceIn(0f, 1f)
+            }
+            val now = stats?.timestamp ?: System.currentTimeMillis()
+            val claudeStatus = stats?.claude?.let { claude ->
+                PanelRules.sessionPageStatus(
+                    states = claude.sessions.map { it.state },
+                    windows = listOf(
+                        claude.limits?.fiveHour to ClaudeLimitWindow.FIVE_HOURS_MS,
+                        claude.limits?.week to ClaudeLimitWindow.WEEK_MS,
+                    ),
+                    now = now,
+                )
+            } ?: PageDotStatus.None
+            val geminiStatus = stats?.gemini?.let { gemini ->
+                PanelRules.sessionPageStatus(
+                    states = gemini.sessions.map { it.state },
+                    windows = gemini.limits?.groups.orEmpty().flatMap { group ->
+                        listOf(
+                            group.fiveHour to ClaudeLimitWindow.FIVE_HOURS_MS,
+                            group.week to ClaudeLimitWindow.WEEK_MS,
+                        )
+                    },
+                    now = now,
+                )
+            } ?: PageDotStatus.None
+
             Box(contentModifier) {
-                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize().offset(shiftX.dp, shiftY.dp)) { page ->
-                    when (page) {
-                        0 -> DashboardScreen(
-                            hello = currentHello,
-                            status = status,
-                            stats = stats,
-                            history = history,
-                            actionFeedback = feedback,
-                            onRunAction = viewModel::runAction,
-                            onMoveActions = viewModel::moveActions,
-                            onDisconnect = viewModel::disconnect,
-                        )
-                        1 -> ClaudeScreen(
-                            claude = stats?.claude,
-                            now = stats?.timestamp ?: System.currentTimeMillis(),
-                            chimeOn = chimeOn,
-                            onChime = viewModel::setChime,
-                            onFocusSession = viewModel::focusSession,
-                        )
-                        2 -> TodayScreen(
-                            tasks = stats?.tasks,
-                            done = doneTasks,
-                            problemText = viewModel::agentText,
-                            onComplete = viewModel::completeTask,
-                        )
-                        else -> ControlsScreen(
-                            controls = stats?.controls,
-                            callbacks = remember(viewModel) {
-                                ControlsCallbacks(
-                                    onOutput = viewModel::setOutput,
-                                    onVolume = viewModel::setVolume,
-                                    onMute = viewModel::setMuted,
-                                    onMicrophoneMute = viewModel::setMicrophoneMuted,
-                                    onKeepAwake = viewModel::setKeepAwake,
-                                    onLock = viewModel::lockScreen,
-                                    onSleepDisplays = viewModel::sleepDisplays,
-                                )
-                            },
-                        )
+                Column(Modifier.fillMaxSize().offset(shiftX.dp, shiftY.dp)) {
+                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth().weight(1f)) { index ->
+                        when (pages.getOrElse(index) { PanelPage.Dashboard }) {
+                            PanelPage.Dashboard -> DashboardScreen(
+                                hello = currentHello,
+                                status = status,
+                                stats = stats,
+                                history = history,
+                                actionFeedback = feedback,
+                                onRunAction = viewModel::runAction,
+                                onMoveActions = viewModel::moveActions,
+                                onMediaPlayPause = viewModel::mediaPlayPause,
+                                onMediaPrevious = viewModel::mediaPrevious,
+                                onMediaNext = viewModel::mediaNext,
+                                onDisconnect = viewModel::disconnect,
+                            )
+                            PanelPage.Claude -> ClaudeScreen(
+                                claude = stats?.claude,
+                                now = now,
+                                chimeOn = chimeOn,
+                                onChime = viewModel::setChime,
+                                onFocusSession = viewModel::focusSession,
+                            )
+                            PanelPage.Gemini -> GeminiScreen(
+                                gemini = stats?.gemini,
+                                now = now,
+                                chimeOn = chimeOn,
+                                onChime = viewModel::setChime,
+                                onFocusSession = viewModel::focusSession,
+                            )
+                            PanelPage.Today -> TodayScreen(
+                                tasks = stats?.tasks,
+                                done = doneTasks,
+                                problemText = viewModel::agentText,
+                                onComplete = viewModel::completeTask,
+                            )
+                            PanelPage.Controls -> ControlsScreen(
+                                controls = stats?.controls,
+                                callbacks = remember(viewModel) {
+                                    ControlsCallbacks(
+                                        onOutput = viewModel::setOutput,
+                                        onVolume = viewModel::setVolume,
+                                        onMute = viewModel::setMuted,
+                                        onMicrophoneMute = viewModel::setMicrophoneMuted,
+                                        onKeepAwake = viewModel::setKeepAwake,
+                                        onLock = viewModel::lockScreen,
+                                        onSleepDisplays = viewModel::sleepDisplays,
+                                    )
+                                },
+                            )
+                        }
                     }
+                    PageStrip(
+                        pages = pages,
+                        current = pagerState.currentPage,
+                        statusFor = { page ->
+                            when (page) {
+                                PanelPage.Claude -> claudeStatus
+                                PanelPage.Gemini -> geminiStatus
+                                else -> PageDotStatus.None
+                            }
+                        },
+                        onSelect = { target -> scope.launch { pagerState.animateScrollToPage(target) } },
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp),
+                    )
                 }
-                PageDots(pagerState.currentPage, PAGE_COUNT, Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
 
                 // The newest session that handed the turn back, over every page.
-                val sessions = stats?.claude?.sessions.orEmpty()
-                val alerted = alerts.mapNotNull { id -> sessions.firstOrNull { it.id == id } }
-                alerted.firstOrNull()?.let { session ->
+                val claudeSessions = stats?.claude?.sessions.orEmpty()
+                val geminiSessions = stats?.gemini?.sessions.orEmpty()
+                val alerted = alerts.mapNotNull { id ->
+                    claudeSessions.firstOrNull { it.id == id }?.let { Triple(it.id, it.title, it.project) }
+                } + geminiAlerts.mapNotNull { id ->
+                    geminiSessions.firstOrNull { it.id == id }?.let { Triple(it.id, it.title, it.project) }
+                }
+                alerted.firstOrNull()?.let { (id, title, project) ->
                     ClaudeAlertBanner(
-                        session = session,
+                        title = title,
+                        project = project,
                         others = alerted.size - 1,
-                        onOpen = { viewModel.focusSession(session.id) },
-                        onDismiss = { viewModel.dismissAlert(session.id) },
+                        onOpen = { viewModel.focusSession(id) },
+                        onDismiss = { viewModel.dismissAlert(id) },
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp, start = 12.dp, end = 12.dp),
                     )
                 }
 
                 if (resting) {
-                    RestScreen(waitingSessions = sessions.count { it.state == "waiting" })
+                    RestScreen(
+                        waitingClaude = claudeSessions.count { it.state == "waiting" },
+                        waitingGemini = geminiSessions.count { it.state == "waiting" },
+                    )
                 }
             }
         } else {
@@ -237,19 +334,80 @@ private fun PanelApp(viewModel: PanelViewModel) {
             }
         }
     }
+    }
+    }
 }
 
-/** Dashboard, Claude, Today, Controls. */
-private const val PAGE_COUNT = 4
+/** Shared Liquid Glass backdrop for MacDash tiles and chrome. */
+class PanelBackdrop(val image: ImageBitmap?, val pan: () -> Float)
 
-/** Which page is showing, as small dots. */
+val LocalPanelBackdrop = compositionLocalOf { PanelBackdrop(null) { 0.5f } }
+
+/** Tap-to-jump page strip with live status dots for Claude and Gemini. */
 @Composable
-private fun PageDots(current: Int, count: Int, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(count) { index ->
-            val color = if (index == current) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-            Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+private fun PageStrip(
+    pages: List<PanelPage>,
+    current: Int,
+    statusFor: (PanelPage) -> PageDotStatus,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val backdrop = LocalPanelBackdrop.current
+    val shape = RoundedCornerShape(20.dp)
+    Box(modifier.clip(shape)) {
+        GlassPlatter(
+            wallpaper = backdrop.image,
+            wallpaperX = backdrop.pan,
+            frosted = true,
+            dark = true,
+            shape = shape,
+            blur = 14.dp,
+            modifier = Modifier.matchParentSize(),
+            clip = false,
+        )
+        Row(
+            Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            pages.forEachIndexed { index, page ->
+                val selected = index == current
+                val dotColor = when (statusFor(page)) {
+                    PageDotStatus.Critical -> LimitHighColor
+                    PageDotStatus.Attention -> WaitingColor
+                    PageDotStatus.Working -> WorkingColor
+                    PageDotStatus.None -> null
+                }
+                val label = stringResource(
+                    when (page) {
+                        PanelPage.Dashboard -> R.string.page_dashboard
+                        PanelPage.Claude -> R.string.page_claude
+                        PanelPage.Gemini -> R.string.page_gemini
+                        PanelPage.Today -> R.string.today_title
+                        PanelPage.Controls -> R.string.controls_title
+                    },
+                )
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+                        .clickable { onSelect(index) }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (dotColor != null) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(dotColor))
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selected) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }

@@ -19,6 +19,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.ui.platform.LocalContext
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.matguitarist.macdash.panel.data.PairingUri
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -65,9 +71,37 @@ fun ConnectScreen(
     var host by rememberSaveable { mutableStateOf(initialTarget?.takeUnless { it.isUsb }?.host ?: "") }
     var port by rememberSaveable { mutableStateOf((initialTarget?.port ?: ConnectionSettings.DEFAULT_PORT).toString()) }
     var token by rememberSaveable { mutableStateOf(initialTarget?.token ?: "") }
+    var qrError by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val qrInvalidText = stringResource(R.string.connect_qr_invalid)
+    val qrUnavailableText = stringResource(R.string.connect_qr_unavailable)
     val portNumber = port.toIntOrNull() ?: ConnectionSettings.DEFAULT_PORT
     val canConnectOverWifi = host.isNotBlank() && token.isNotBlank()
     val connectOverWifi = { if (canConnectOverWifi) onConnect(ConnectionTarget(host, portNumber, token)) }
+    val scanQr: () -> Unit = {
+        qrError = null
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .enableAutoZoom()
+            .build()
+        GmsBarcodeScanning.getClient(context, options)
+            .startScan()
+            .addOnSuccessListener { barcode ->
+                val parsed = barcode.rawValue?.let(PairingUri::parse)
+                if (parsed != null) {
+                    host = parsed.host
+                    port = parsed.port.toString()
+                    token = parsed.token.orEmpty()
+                    onConnect(parsed)
+                } else {
+                    qrError = qrInvalidText
+                }
+            }
+            .addOnFailureListener {
+                qrError = qrUnavailableText
+            }
+        Unit
+    }
 
     Column(
         modifier = Modifier
@@ -103,6 +137,17 @@ fun ConnectScreen(
 
             // Wi-Fi
             Text(stringResource(R.string.connect_wifi_title), style = MaterialTheme.typography.titleMedium)
+            Button(
+                onClick = scanQr,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Filled.QrCodeScanner, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.connect_scan_qr))
+            }
+            qrError?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
             if (discoveredMacs.isEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)

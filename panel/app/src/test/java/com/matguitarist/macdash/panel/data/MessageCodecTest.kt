@@ -29,6 +29,7 @@ class MessageCodecTest {
         assertNull(stats.power)
         assertNull(stats.nowPlaying)
         assertNull(stats.claude)
+        assertNull(stats.gemini)
     }
 
     @Test
@@ -41,7 +42,12 @@ class MessageCodecTest {
             "claude":{"sessions":[{"id":"0804384b","title":"Continue project","project":"MacDash",
                 "state":"waiting","lastActivity":1764640000000}],
                 "today":[{"model":"claude-opus-5-5","outputTokens":667592}],
-                "limits":{"fiveHour":{"usedPercent":6,"resetsAt":1764627600000},"readAt":1764619140000}}
+                "limits":{"fiveHour":{"usedPercent":6,"resetsAt":1764627600000},"readAt":1764619140000}},
+            "gemini":{"sessions":[{"id":"f8599134","title":"Gemini page","project":"MacDash",
+                "state":"working","lastActivity":1764640000000,"model":"gemini-4-neon-medium"}],
+                "today":[{"model":"gemini-4-neon-medium","inputTokens":17461,"outputTokens":341,"cacheReadTokens":15255}],
+                "limits":{"groups":[{"name":"Gemini Models","fiveHour":{"usedPercent":17,"resetsAt":1764627600000},
+                "week":{"usedPercent":14,"resetsAt":1765000000000}}],"readAt":1764619140000}}
             """
         )
         assertEquals(54.9, stats.thermal!!.socCelsius!!, 0.0)
@@ -54,6 +60,9 @@ class MessageCodecTest {
         val limits = stats.claude!!.limits!!
         assertEquals(6.0, limits.fiveHour!!.usedPercent, 0.0)
         assertNull(limits.week)
+        assertEquals("working", stats.gemini!!.sessions.single().state)
+        assertEquals(15255L, stats.gemini!!.today.single().cacheReadTokens)
+        assertEquals(17.0, stats.gemini!!.limits!!.groups.single().fiveHour!!.usedPercent, 0.0)
     }
 
     @Test
@@ -131,5 +140,19 @@ class MessageCodecTest {
         assertEquals("""{"type":"control","name":"lockScreen"}""", MessageCodec.control("lockScreen"))
         assertEquals("""{"type":"completeTask","id":"685ef831"}""", MessageCodec.completeTask("685ef831"))
         assertEquals("""{"type":"focusSession","id":"0804384b"}""", MessageCodec.focusSession("0804384b"))
+    }
+
+    @Test
+    fun pairingUriParsesPinnedTlsTarget() {
+        val fp = "a".repeat(64)
+        val target = PairingUri.parse("macdash://pair?host=192.168.1.42&port=8766&token=k7qx4m&fp=$fp")!!
+        assertEquals("192.168.1.42", target.host)
+        assertEquals(8766, target.port)
+        assertEquals("K7QX4M", target.token)
+        assertEquals(fp, target.certFingerprint)
+        assertTrue(target.isTls)
+        assertEquals("wss://192.168.1.42:8766", target.url)
+        assertNull(PairingUri.parse("https://example.com"))
+        assertNull(PairingUri.parse("macdash://pair?host=192.168.1.42&port=8766&token=K7QX4M&fp=short"))
     }
 }

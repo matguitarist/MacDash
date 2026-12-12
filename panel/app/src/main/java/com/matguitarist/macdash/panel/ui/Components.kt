@@ -1,6 +1,10 @@
 package com.matguitarist.macdash.panel.ui
 
+import com.matguitarist.macdash.panel.LocalPanelBackdrop
 import com.matguitarist.macdash.panel.R
+import io.github.matguitarist.androidlib.glass.ContinuousCornerShape
+import io.github.matguitarist.androidlib.glass.GlassPlatter
+import io.github.matguitarist.androidlib.glass.maskClip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
@@ -75,18 +79,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.matguitarist.macdash.panel.data.ActionInfo
 
-/** Rounded card with a small title, used by every stat tile. */
+/** Liquid Glass card with continuous corners and a small title, used by every stat tile. */
 @Composable
 fun Tile(
     title: String,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-    ) {
+    val backdrop = LocalPanelBackdrop.current
+    val shape = remember { ContinuousCornerShape(18.dp) }
+    Box(modifier = modifier.maskClip(shape)) {
+        GlassPlatter(
+            wallpaper = backdrop.image,
+            wallpaperX = backdrop.pan,
+            frosted = true,
+            dark = true,
+            shape = shape,
+            blur = 18.dp,
+            modifier = Modifier.matchParentSize(),
+            clip = false,
+        )
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 text = title.uppercase(),

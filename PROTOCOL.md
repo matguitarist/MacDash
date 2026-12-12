@@ -98,6 +98,7 @@ Sent every second. `gpu`, `thermal` and `power` are omitted if the Mac doesn't r
 | `power.gpuWatts` | IOReport `Energy Model` → `GPU Energy`, as a delta between samples (missing in the first one). The CPU counters in that group read 0 on M4, so CPU power isn't sent |
 | `nowPlaying` | Music or Spotify over Apple Events (one consent prompt per player), only while that player runs, every 2 s while a panel is connected. A playing player wins over a paused one. `artworkURL` comes from Spotify only. macOS 15.4+ doesn't let apps read the system-wide Now Playing, so browser video isn't covered |
 | `claude` | Claude Code session logs, `~/.claude/projects/*/*.jsonl`, read incrementally every 5 s while a panel is connected. `sessions`: active in the last 30 min, at most 8; `state` is `waiting` when Claude's last reply ended its turn, else `working`. `today`: tokens since local midnight per model, each reply counted once. `limits` (added after 0.3.0, older panels ignore it): the plan's 5-hour and weekly limits from `~/.claude/thimble/limits.json`, which Thimble's status line command (`thimble usage-hook`) rewrites each time Claude Code refreshes its status line; omitted when the file is missing. `usedPercent` is 0–100; past `resetsAt` the panel shows the window as started over. Prompts and replies never leave the Mac |
+| `gemini` | Gemini / Antigravity state under `~/.gemini/antigravity-cli/` and `~/.gemini/antigravity/`, read every 5 s while a panel is connected. `sessions`: top-level conversations from `conversation_summaries.db` active in the last 30 min (or currently running), at most 8, enriched with the latest model from `brain/<id>/.system_generated/logs/transcript.jsonl`; `state` is `working` while running or not idle, else `waiting`. `today`: tokens since local midnight per model from all transcripts (`PLANNER_RESPONSE` steps, counted once per `step_index`). `limits`: account quota groups (e.g., Gemini Models, Claude and GPT models) with 5-hour and weekly windows from `agy usage --json`, refreshed every 60 s while a panel is connected. Omitted when neither folder exists. Prompts and replies never leave the Mac |
 | `tasks` (0.5.0) | Thimble's Today and Inbox, at most 30 of each, from `thimble tasks list --today/--inbox --json` every 20 s while a panel is connected, and again right after the phone completes or reopens a task. `problem` (English) replaces the lists when they can't be read: `Thimble isn't installed` (no `thimble` in `~/.local/bin`, `/opt/homebrew/bin` or `/usr/local/bin`), `Thimble didn't answer` (10 s), or the command's own error. Omitted until the first read |
 | `presence` (0.5.0) | `CGEventSource` seconds since the last input event, `CGSessionCopyCurrentDictionary` (screen locked), `CGDisplayIsAsleep` on the main display. The panel rests its screen when nobody is at the Mac |
 | `controls` (0.5.0) | Core Audio: visible devices with output streams, the default output, its virtual main volume (0–1) and mute, the default input's name and whether it's muted (mute switch, or level 0 for microphones without one). `volume`, `muted`, `microphone` and `microphoneMuted` are left out when the device doesn't have them. `keepAwake`: whether the agent holds a PreventUserIdleSystemSleep assertion |
@@ -139,7 +140,7 @@ Sent when a button is held and dragged to a new place. `ids` must be exactly the
 { "type": "focusSession", "id": "0804384b" }
 ```
 
-Brings forward the terminal tab of a session the agent listed in `claude.sessions`. Claude Code puts the session's title in the terminal's title, so the agent finds the tab by its title through Accessibility (the chosen terminal first, then any other known one that's open). Failures answer `actionResult` with id `session:<id>`: `Accessibility permission needed`, `That session is gone`, or `No terminal tab shows this session` (the terminal still comes forward). Success sends nothing; the Mac coming forward is the answer.
+Brings forward the terminal tab of a session the agent listed in `claude.sessions` or `gemini.sessions`. Claude Code puts the session's title in the terminal's title, so the agent finds the tab by its title through Accessibility (the chosen terminal first, then any other known one that's open). Failures answer `actionResult` with id `session:<id>`: `Accessibility permission needed`, `That session is gone`, or `No terminal tab shows this session` (the terminal still comes forward). Success sends nothing; the Mac coming forward is the answer.
 
 ### `completeTask` / `reopenTask` (agent 0.5.0)
 ```json
@@ -162,6 +163,9 @@ Completes a task from `tasks.today` or `tasks.inbox` with `thimble tasks complet
 | `keepAwake` | `on` | Holds or releases a "prevent idle sleep" assertion (released when the agent quits) |
 | `lockScreen` | | Control-Command-Q (needs Accessibility) |
 | `sleepDisplays` | | `pmset displaysleepnow` |
+| `mediaPlayPause` | | Media Play/Pause key (needs Accessibility) |
+| `mediaPrevious` | | Media Previous key (needs Accessibility) |
+| `mediaNext` | | Media Next key (needs Accessibility) |
 
 Success shows in the next `stats`; only a failure answers, as `actionResult` with id `control:<name>`.
 

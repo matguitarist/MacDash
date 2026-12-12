@@ -80,6 +80,15 @@ nonisolated final class MacControls {
         case "sleepDisplays":
             runner.runProcess("/usr/bin/pmset", arguments: ["displaysleepnow"], completion: completion)
 
+        case "mediaPlayPause":
+            completion(runner.postMediaKey("playPause"))
+
+        case "mediaNext":
+            completion(runner.postMediaKey("next"))
+
+        case "mediaPrevious":
+            completion(runner.postMediaKey("previous"))
+
         default:
             completion(.failure("Unknown control: \(message.name ?? "")"))
         }

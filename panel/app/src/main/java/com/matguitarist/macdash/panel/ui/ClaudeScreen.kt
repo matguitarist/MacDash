@@ -31,6 +31,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,7 +54,7 @@ import com.matguitarist.macdash.panel.data.ClaudeStats
 internal val WaitingColor = Color(0xFFFFB74D)
 internal val WorkingColor = Color(0xFF66BB6A)
 private val TokenColor = Color(0xFFD97757)
-private val LimitHighColor = Color(0xFFEF5350)
+internal val LimitHighColor = Color(0xFFEF5350)
 
 /** Limits older than this say when Claude Code last reported them. */
 private const val STALE_LIMITS_MS = 15 * DateUtils.MINUTE_IN_MILLIS
@@ -169,17 +173,47 @@ private fun resetText(window: ClaudeLimitWindow, now: Long): String {
 
 @Composable
 private fun TodayRow(claude: ClaudeStats, modifier: Modifier) {
+    var expanded by remember { mutableStateOf(false) }
     val output = claude.today.sumOf { it.outputTokens }
     // Fresh input includes what was written to the cache; reads are counted apart.
     val input = claude.today.sumOf { it.inputTokens + it.cacheWriteTokens }
     val cacheRead = claude.today.sumOf { it.cacheReadTokens }
     val models = claude.today.joinToString(" · ") { Format.modelName(it.model) }
-    Tile(stringResource(R.string.claude_today) + if (models.isEmpty()) "" else " · $models", modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-            TokenFigure(stringResource(R.string.claude_output_tokens), output, TokenColor)
-            TokenFigure(stringResource(R.string.claude_input_tokens), input, MaterialTheme.colorScheme.onSurface)
-            TokenFigure(stringResource(R.string.claude_cache_tokens), cacheRead,
-                MaterialTheme.colorScheme.onSurfaceVariant)
+    val tileModifier = if (claude.today.isNotEmpty()) {
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClickLabel = stringResource(R.string.today_breakdown_toggle)) { expanded = !expanded }
+    } else modifier
+    Tile(stringResource(R.string.claude_today) + if (models.isEmpty()) "" else " · $models", tileModifier) {
+        if (expanded && claude.today.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                claude.today.forEach { usage ->
+                    val freshIn = usage.inputTokens + usage.cacheWriteTokens
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            Format.modelName(usage.model),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            "${Format.count(usage.outputTokens)} / ${Format.count(freshIn)} / ${Format.count(usage.cacheReadTokens)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                TokenFigure(stringResource(R.string.claude_output_tokens), output, TokenColor)
+                TokenFigure(stringResource(R.string.claude_input_tokens), input, MaterialTheme.colorScheme.onSurface)
+                TokenFigure(stringResource(R.string.claude_cache_tokens), cacheRead,
+                    MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

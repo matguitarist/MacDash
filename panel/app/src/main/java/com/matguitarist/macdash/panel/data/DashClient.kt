@@ -15,22 +15,56 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.net.URI
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.security.cert.CertificateException
+import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLContext
+import javax.net.ssl.X509TrustManager
 
 /** Where to connect. USB mode is 127.0.0.1 through `adb reverse`, with no token. */
 data class ConnectionTarget(
     val host: String,
     val port: Int,
     val token: String?,
+    /** 64-char hex SHA-256 fingerprint of the Mac's self-signed TLS certificate; null = cleartext ws://. */
+    val certFingerprint: String? = null,
 ) {
     val isUsb: Boolean get() = host == "127.0.0.1" || host == "localhost"
+    val isTls: Boolean get() = !isUsb && !certFingerprint.isNullOrBlank()
 
     val url: String
         get() {
             // IPv6 literals need brackets in a URL.
             val hostPart = if (host.contains(':')) "[$host]" else host
-            return "ws://$hostPart:$port"
+            val scheme = if (isTls) "wss" else "ws"
+            return "$scheme://$hostPart:$port"
         }
+}
+
+/** Parses `macdash://pair?host=...&port=8766&token=...&fp=...` scanned from the Mac's menu bar QR code. */
+object PairingUri {
+    fun parse(raw: String): ConnectionTarget? {
+        val uri = runCatching { URI(raw.trim()) }.getOrNull() ?: return null
+        if (uri.scheme != "macdash" || uri.host != "pair") return null
+        val params = (uri.rawQuery ?: return null)
+            .split('&')
+            .mapNotNull { part ->
+                val eq = part.indexOf('=')
+                if (eq <= 0) null
+                else java.net.URLDecoder.decode(part.substring(0, eq), "UTF-8") to
+                    java.net.URLDecoder.decode(part.substring(eq + 1), "UTF-8")
+            }
+            .toMap()
+        val host = params["host"]?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val port = params["port"]?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
+        val token = params["token"]?.trim()?.uppercase()?.takeIf { it.isNotEmpty() } ?: return null
+        val fp = params["fp"]?.trim()?.lowercase()?.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+            ?: return null
+        return ConnectionTarget(host = host, port = port, token = token, certFingerprint = fp)
+    }
 }
 
 sealed interface ConnectionStatus {
@@ -115,12 +149,36 @@ class DashClient(private val scope: CoroutineScope) {
         return sent
     }
 
+    private fun clientFor(target: ConnectionTarget): OkHttpClient {
+        val expectedHex = target.certFingerprint?.takeIf { target.isTls }?.lowercase() ?: return httpClient
+        val trustManager = object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
+            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+                val leaf = chain?.firstOrNull() ?: throw CertificateException("Missing server certificate")
+                val digest = MessageDigest.getInstance("SHA-256").digest(leaf.encoded)
+                val actualHex = digest.joinToString("") { "%02x".format(it) }
+                if (actualHex != expectedHex) {
+                    throw CertificateException("Certificate fingerprint mismatch")
+                }
+            }
+        }
+        val sslContext = SSLContext.getInstance("TLS").apply {
+            init(null, arrayOf(trustManager), SecureRandom())
+        }
+        return httpClient.newBuilder()
+            .sslSocketFactory(sslContext.socketFactory, trustManager)
+            // Self-signed LAN cert is authenticated directly by its pinned SHA-256 digest.
+            .hostnameVerifier { _, _ -> true }
+            .build()
+    }
+
     private fun open() {
         val currentTarget = target ?: return
         attempt += 1
         _status.value = ConnectionStatus.Connecting(currentTarget, attempt)
         val request = Request.Builder().url(currentTarget.url).build()
-        socket = httpClient.newWebSocket(request, Listener(currentTarget))
+        socket = clientFor(currentTarget).newWebSocket(request, Listener(currentTarget))
     }
 
     private fun scheduleRetry(failedTarget: ConnectionTarget, reason: String) {

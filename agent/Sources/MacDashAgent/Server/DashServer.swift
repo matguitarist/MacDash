@@ -21,8 +21,9 @@ nonisolated struct ClientSummary: Identifiable, Equatable, Sendable {
 
 nonisolated final class DashServer: @unchecked Sendable {
     static let defaultPort: UInt16 = 8765
+    static let defaultTLSPort: UInt16 = 8766
     static let bonjourType = "_macdash._tcp"
-    static let agentVersion = "0.5.0"
+    static let agentVersion = "0.6.0"
 
     typealias ListeningHandler = @MainActor @Sendable (_ listening: Bool, _ error: String?) -> Void
     typealias ClientsHandler = @MainActor @Sendable ([ClientSummary]) -> Void
@@ -36,17 +37,21 @@ nonisolated final class DashServer: @unchecked Sendable {
     private let onActionsReordered: ActionsHandler
 
     private let port: UInt16
+    private let tlsPort: UInt16
+    private let tlsIdentity: TLSIdentity?
     private let pairingToken: String
     private let queue = DispatchQueue(label: "macdash.server")
     private let metrics = MetricsCollector()
     /// Where the main-actor Now Playing monitor drops its answers.
     var nowPlayingBox: NowPlayingBox { metrics.nowPlaying }
     var claudeBox: ClaudeBox { metrics.claude }
+    var geminiBox: GeminiBox { metrics.gemini }
     var tasksBox: TasksBox { metrics.tasks }
     private let actionStore: ActionStore
     private let actionRunner = ActionRunner()
 
     private var listener: NWListener?
+    private var tlsListener: NWListener?
     private var clients: [ObjectIdentifier: Client] = [:]
     private var statsTimer: DispatchSourceTimer?
     /// Tasks the phone completed, and when: only these can be reopened (Undo), for 10 minutes.
@@ -69,10 +74,13 @@ nonisolated final class DashServer: @unchecked Sendable {
         }
     }
 
-    init(port: UInt16 = DashServer.defaultPort, pairingToken: String, actionStore: ActionStore,
+    init(port: UInt16 = DashServer.defaultPort, tlsPort: UInt16 = DashServer.defaultTLSPort,
+         tlsIdentity: TLSIdentity? = nil, pairingToken: String, actionStore: ActionStore,
          onListeningChanged: @escaping ListeningHandler, onClientsChanged: @escaping ClientsHandler,
          onActionsReordered: @escaping ActionsHandler) {
         self.port = port
+        self.tlsPort = tlsPort
+        self.tlsIdentity = tlsIdentity
         self.pairingToken = pairingToken
         self.actionStore = actionStore
         self.onListeningChanged = onListeningChanged
@@ -100,6 +108,22 @@ nonisolated final class DashServer: @unchecked Sendable {
                 listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
                 listener.start(queue: queue)
                 self.listener = listener
+
+                if let tlsIdentity, let tlsListenPort = NWEndpoint.Port(rawValue: tlsPort),
+                   let secIdentity = sec_identity_create(tlsIdentity.identity) {
+                    let tlsOptions = NWProtocolTLS.Options()
+                    sec_protocol_options_set_local_identity(tlsOptions.securityProtocolOptions, secIdentity)
+                    sec_protocol_options_set_min_tls_protocol_version(tlsOptions.securityProtocolOptions, .TLSv12)
+                    let tlsParams = NWParameters(tls: tlsOptions)
+                    tlsParams.allowLocalEndpointReuse = true
+                    let wssOptions = NWProtocolWebSocket.Options()
+                    wssOptions.autoReplyPing = true
+                    tlsParams.defaultProtocolStack.applicationProtocols.insert(wssOptions, at: 0)
+                    let secureListener = try NWListener(using: tlsParams, on: tlsListenPort)
+                    secureListener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
+                    secureListener.start(queue: queue)
+                    self.tlsListener = secureListener
+                }
             } catch {
                 notifyListening(false, error: error.localizedDescription)
             }
@@ -113,6 +137,8 @@ nonisolated final class DashServer: @unchecked Sendable {
             clients.removeAll()
             listener?.cancel()
             listener = nil
+            tlsListener?.cancel()
+            tlsListener = nil
         }
     }
 
@@ -262,12 +288,14 @@ nonisolated final class DashServer: @unchecked Sendable {
         case "focusSession":
             guard client.isAuthenticated else { return }
             let resultID = "session:" + (message.id ?? "")
-            guard let id = message.id,
-                  let session = metrics.claude.value?.sessions.first(where: { $0.id == id }) else {
+            let sessionTitle: String? = message.id.flatMap { id in
+                metrics.claude.value?.sessions.first(where: { $0.id == id })?.title
+                    ?? metrics.gemini.value?.sessions.first(where: { $0.id == id })?.title
+            }
+            guard let title = sessionTitle else {
                 send(ActionResultMessage(id: resultID, ok: false, message: "That session is gone"), to: client)
                 return
             }
-            let title = session.title
             Task { @MainActor [weak self] in
                 let outcome = SessionFocus.focus(title: title)
                 guard let self else { return }
