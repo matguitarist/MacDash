@@ -64,6 +64,7 @@ android {
 
 dependencies {
     implementation("io.github.matguitarist.androidlib:glass:0.1.0")
+    implementation("io.github.matguitarist.androidlib:qr:0.1.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -78,7 +79,6 @@ dependencies {
 
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.play.services.code.scanner)
 
     testImplementation(libs.junit)
 }

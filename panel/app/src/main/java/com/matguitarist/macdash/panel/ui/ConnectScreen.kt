@@ -21,10 +21,9 @@ import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.ui.platform.LocalContext
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.matguitarist.macdash.panel.data.PairingUri
+import io.github.matguitarist.androidlib.qr.QrScanResult
+import io.github.matguitarist.androidlib.qr.QrScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -80,27 +79,23 @@ fun ConnectScreen(
     val connectOverWifi = { if (canConnectOverWifi) onConnect(ConnectionTarget(host, portNumber, token)) }
     val scanQr: () -> Unit = {
         qrError = null
-        val options = GmsBarcodeScannerOptions.Builder()
-            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-            .enableAutoZoom()
-            .build()
-        GmsBarcodeScanning.getClient(context, options)
-            .startScan()
-            .addOnSuccessListener { barcode ->
-                val parsed = barcode.rawValue?.let(PairingUri::parse)
-                if (parsed != null) {
-                    host = parsed.host
-                    port = parsed.port.toString()
-                    token = parsed.token.orEmpty()
-                    onConnect(parsed)
-                } else {
-                    qrError = qrInvalidText
+        QrScanner.scan(context) { result ->
+            when (result) {
+                is QrScanResult.Scanned -> {
+                    val parsed = PairingUri.parse(result.rawValue)
+                    if (parsed != null) {
+                        host = parsed.host
+                        port = parsed.port.toString()
+                        token = parsed.token.orEmpty()
+                        onConnect(parsed)
+                    } else {
+                        qrError = qrInvalidText
+                    }
                 }
+                QrScanResult.Cancelled -> Unit
+                is QrScanResult.Failed -> qrError = qrUnavailableText
             }
-            .addOnFailureListener {
-                qrError = qrUnavailableText
-            }
-        Unit
+        }
     }
 
     Column(
