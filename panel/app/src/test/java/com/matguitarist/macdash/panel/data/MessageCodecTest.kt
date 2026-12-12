@@ -33,6 +33,22 @@ class MessageCodecTest {
     }
 
     @Test
+    fun timeMachineDecodesAndIsNullFromOldAgents() {
+        assertNull(stats().timeMachine)
+        val tm = stats(
+            ""","timeMachine":{"lastBackup":1764636400,"running":true,"progress":0.42,"failed":false,"destination":"Backup"}"""
+        ).timeMachine!!
+        assertEquals(1764636400.0, tm.lastBackup!!, 0.0)
+        assertTrue(tm.running)
+        assertEquals(0.42, tm.progress!!, 0.0)
+        assertEquals("Backup", tm.destination)
+        val bare = stats(""","timeMachine":{"failed":true}""").timeMachine!!
+        assertTrue(bare.failed)
+        assertNull(bare.lastBackup)
+        assertNull(bare.progress)
+    }
+
+    @Test
     fun newFieldsDecodeAndPartialOnesKeepDefaults() {
         val stats = stats(
             """,

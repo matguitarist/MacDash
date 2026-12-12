@@ -81,6 +81,14 @@
     <string name="network_up">↑ up</string>
     <string name="tile_disks">Disks</string>
     <string name="disk_free">%1$s free</string>
+    <string name="tm_running">Backing up %1$s</string>
+    <string name="tm_running_unknown">Backing up…</string>
+    <string name="tm_failed">Backup failed</string>
+    <string name="tm_backed_up">Backed up %1$s</string>
+    <string name="tm_ago_now">just now</string>
+    <string name="tm_ago_minutes">%1$d min ago</string>
+    <string name="tm_ago_hours">%1$d h ago</string>
+    <string name="tm_ago_days">%1$d d ago</string>
     <string name="no_actions">No actions — edit actions.json on the Mac</string>
     <string name="action_failed">Action failed</string>
     <string name="not_connected">Not connected</string>

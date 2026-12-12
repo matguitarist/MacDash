@@ -48,6 +48,19 @@ nonisolated struct StatsMessage: Encodable, Sendable {
     let presence: PresenceStats?
     /// Added in agent 0.5.0. Sound output, microphone and keep-awake, for the Controls page.
     let controls: ControlsStats?
+    /// Added in agent 0.7.0. Omitted when Time Machine isn't set up.
+    let timeMachine: TimeMachineStats?
+}
+
+nonisolated struct TimeMachineStats: Encodable, Sendable, Equatable {
+    /// Unix time in seconds of the newest successful backup.
+    let lastBackup: Double?
+    let running: Bool
+    /// 0–1; omitted while unknown.
+    let progress: Double?
+    /// The last attempt failed.
+    let failed: Bool
+    let destination: String?
 }
 
 nonisolated struct CPUStats: Encodable, Sendable {
