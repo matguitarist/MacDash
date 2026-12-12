@@ -48,6 +48,19 @@ data class NetworkStats(
 @Serializable
 data class DiskStats(val name: String, val usedBytes: Long, val totalBytes: Long)
 
+/** Added in agent 0.7.0. Missing when Time Machine isn't set up. */
+@Serializable
+data class TimeMachineStats(
+    /** Unix time in seconds of the newest successful backup. */
+    val lastBackup: Double? = null,
+    val running: Boolean = false,
+    /** 0..1; null while unknown. */
+    val progress: Double? = null,
+    /** The last attempt failed. */
+    val failed: Boolean = false,
+    val destination: String? = null,
+)
+
 /** Added in agent 0.2.0; every field may be missing. */
 @Serializable
 data class ThermalStats(
@@ -245,6 +258,7 @@ data class StatsMessage(
     val tasks: TasksStats? = null,
     val presence: PresenceStats? = null,
     val controls: ControlsStats? = null,
+    val timeMachine: TimeMachineStats? = null,
 )
 
 @Serializable

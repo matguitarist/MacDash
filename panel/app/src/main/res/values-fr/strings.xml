@@ -81,6 +81,14 @@
     <string name="network_up">↑ envoyé</string>
     <string name="tile_disks">Disques</string>
     <string name="disk_free">%1$s libres</string>
+    <string name="tm_running">Sauvegarde en cours %1$s</string>
+    <string name="tm_running_unknown">Sauvegarde en cours…</string>
+    <string name="tm_failed">Échec de la sauvegarde</string>
+    <string name="tm_backed_up">Sauvegardé %1$s</string>
+    <string name="tm_ago_now">à l\'instant</string>
+    <string name="tm_ago_minutes">il y a %1$d min</string>
+    <string name="tm_ago_hours">il y a %1$d h</string>
+    <string name="tm_ago_days">il y a %1$d j</string>
     <string name="no_actions">Aucune action — modifiez actions.json sur le Mac</string>
     <string name="action_failed">Échec de l’action</string>
     <string name="not_connected">Non connecté</string>

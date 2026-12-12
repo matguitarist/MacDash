@@ -11,6 +11,7 @@ nonisolated final class MetricsCollector {
     private let diskSampler = DiskSampler()
     private let temperatureSampler = TemperatureSampler()
     private let powerSampler = PowerSampler()
+    private let timeMachineSampler = TimeMachineSampler()
     /// Filled on the main actor by NowPlayingMonitor; read here.
     let nowPlaying = NowPlayingBox()
     /// Filled by ClaudeMonitor; read here.
@@ -47,6 +48,7 @@ nonisolated final class MetricsCollector {
                             gemini: gemini.value,
                             tasks: tasks.value,
                             presence: PresenceSampler.sample(),
-                            controls: controls.state())
+                            controls: controls.state(),
+                            timeMachine: timeMachineSampler.sample())
     }
 }

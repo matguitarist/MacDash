@@ -1,1 +1,1 @@
-# kotlinx.serialization ships its own consumer rules; nothing extra needed yet.
+# kotlinx.serialization and androidlib:qr ship their own consumer ProGuard rules.

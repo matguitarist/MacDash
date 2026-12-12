@@ -86,6 +86,8 @@ import com.matguitarist.macdash.panel.data.ActionInfo
 fun Tile(
     title: String,
     modifier: Modifier = Modifier,
+    /** Optional one-line status at the right end of the title row; must not add height. */
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val backdrop = LocalPanelBackdrop.current
@@ -103,11 +105,22 @@ fun Tile(
         )
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = title.uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val titleText: @Composable () -> Unit = {
+                    Text(
+                        text = title.uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (trailing == null) {
+                    titleText()
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        titleText()
+                        Spacer(Modifier.weight(1f))
+                        trailing()
+                    }
+                }
                 Spacer(Modifier.height(4.dp))
                 content()
             }

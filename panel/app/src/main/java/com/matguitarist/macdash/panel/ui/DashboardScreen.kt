@@ -3,6 +3,7 @@ package com.matguitarist.macdash.panel.ui
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cable
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
@@ -68,6 +70,7 @@ import com.matguitarist.macdash.panel.data.ActionInfo
 import com.matguitarist.macdash.panel.data.ConnectionStatus
 import com.matguitarist.macdash.panel.data.HelloMessage
 import com.matguitarist.macdash.panel.data.StatsMessage
+import com.matguitarist.macdash.panel.data.TimeMachineStats
 import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
@@ -120,8 +123,12 @@ fun DashboardScreen(
                 ActionsGrid(hello.actions, actionFeedback, onRunAction, onMoveActions, columns = 3, modifier = Modifier.weight(1f))
             }
         } else {
-            StatsGrid(stats, history, Modifier.weight(1.4f))
-            ActionsGrid(hello.actions, actionFeedback, onRunAction, onMoveActions, columns = 4, modifier = Modifier.weight(1f))
+            // Buttons take just their rows; the tiles get the rest, so their details aren't cut off.
+            val rows = (hello.actions.size + 3) / 4
+            val buttonHeight = 64.dp
+            StatsGrid(stats, history, Modifier.weight(1f))
+            ActionsGrid(hello.actions, actionFeedback, onRunAction, onMoveActions, columns = 4,
+                modifier = Modifier.height(buttonHeight * rows + 8.dp * (rows - 1).coerceAtLeast(0)))
         }
     }
     }
@@ -146,7 +153,10 @@ private fun Header(
         }
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // Landscape: one line, the name with its address beside it, so the tiles and the
+    // last row of buttons fit. Portrait is narrow: the address goes under the name.
+    val stacked = LocalStackDetails.current
+    Row(if (stacked) Modifier else Modifier.height(36.dp), verticalAlignment = Alignment.CenterVertically) {
         val (statusColor, statusIcon) = when (status) {
             is ConnectionStatus.Connected ->
                 Color(0xFF66BB6A) to if (status.target.isUsb) Icons.Filled.Cable else Icons.Filled.Wifi
@@ -154,8 +164,10 @@ private fun Header(
         }
         Surface(shape = CircleShape, color = statusColor, modifier = Modifier.size(10.dp)) {}
         Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(hello.hostName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        val nameAndAddress: @Composable (Modifier) -> Unit = { nameModifier ->
+            Text(hello.hostName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = nameModifier)
+            if (!stacked) Spacer(Modifier.width(10.dp))
             val subtitle = when (status) {
                 is ConnectionStatus.Connected -> stats?.network?.localAddress ?: stringResource(R.string.header_connected)
                 is ConnectionStatus.Retrying -> stringResource(R.string.header_retrying, status.inSeconds,
@@ -163,7 +175,14 @@ private fun Header(
                 is ConnectionStatus.Connecting -> stringResource(R.string.header_reconnecting)
                 ConnectionStatus.Idle -> stringResource(R.string.header_disconnected)
             }
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = if (stacked) Modifier else Modifier.padding(bottom = 1.dp))
+        }
+        if (stacked) {
+            Column(Modifier.weight(1f)) { nameAndAddress(Modifier) }
+        } else {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) { nameAndAddress(Modifier.weight(1f, fill = false)) }
         }
         stats?.nowPlaying?.let {
             NowPlayingLine(
@@ -178,10 +197,10 @@ private fun Header(
         Spacer(Modifier.width(12.dp))
         Text(
             DateFormat.getTimeInstance(DateFormat.SHORT).format(now),
-            fontSize = 22.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Light,
         )
-        IconButton(onClick = onDisconnect) {
+        IconButton(onClick = onDisconnect, modifier = Modifier.size(40.dp)) {
             Icon(Icons.Filled.LinkOff, contentDescription = stringResource(R.string.disconnect),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -274,13 +293,17 @@ private fun StatsGrid(stats: StatsMessage?, history: StatsHistory, modifier: Mod
             MemoryTile(stats, history, Modifier.weight(1f).fillMaxHeight())
             NetworkTile(stats, history, Modifier.weight(1f).fillMaxHeight())
         }
-        if (stats.disks.isNotEmpty()) DisksTile(stats, Modifier.fillMaxWidth())
+        // Side by side in landscape: one disk per line left the rows above too short.
+        if (stats.disks.isNotEmpty()) {
+            DisksTile(stats, columns = if (LocalStackDetails.current) 1 else 2, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
 @Composable
 private fun BigValue(text: String, color: Color) {
-    Text(text, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = color)
+    // A bit smaller in portrait, where the details stack under it in a short tile.
+    Text(text, fontSize = if (LocalStackDetails.current) 26.sp else 30.sp, fontWeight = FontWeight.SemiBold, color = color)
 }
 
 /**
@@ -387,18 +410,18 @@ private fun NetworkTile(stats: StatsMessage, history: StatsHistory, modifier: Mo
             Column {
                 Text(stringResource(R.string.network_down), style = MaterialTheme.typography.labelSmall, color = DownloadColor)
                 Text(Format.bitsPerSecond(network.receivedBytesPerSecond),
-                    fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    fontSize = if (LocalStackDetails.current) 18.sp else 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
         val up = @Composable {
             Column {
                 Text(stringResource(R.string.network_up), style = MaterialTheme.typography.labelSmall, color = UploadColor)
                 Text(Format.bitsPerSecond(network.sentBytesPerSecond),
-                    fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    fontSize = if (LocalStackDetails.current) 18.sp else 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
         if (LocalStackDetails.current) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { down(); up() }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { down(); up() }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { down(); up() }
         }
@@ -411,14 +434,54 @@ private fun NetworkTile(stats: StatsMessage, history: StatsHistory, modifier: Mo
     }
 }
 
+/** One line for the Disks tile's title row: running, failed, or how long ago the last backup was. */
 @Composable
-private fun DisksTile(stats: StatsMessage, modifier: Modifier) {
-    Tile(stringResource(R.string.tile_disks), modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            stats.disks.forEach { disk ->
+private fun TimeMachineStatus(tm: TimeMachineStats) {
+    val now = System.currentTimeMillis()
+    val lastMillis = tm.lastBackup?.let { (it * 1000).toLong() }
+    val (text, color) = when {
+        tm.running -> {
+            val progress = tm.progress
+            (if (progress != null) stringResource(R.string.tm_running, Format.percent(progress * 100))
+            else stringResource(R.string.tm_running_unknown)) to MaterialTheme.colorScheme.primary
+        }
+        tm.failed -> stringResource(R.string.tm_failed) to HotColor
+        lastMillis != null -> {
+            val age = Format.age(now, lastMillis)
+            val ago = when (age.unit) {
+                Format.AgeUnit.NOW -> stringResource(R.string.tm_ago_now)
+                Format.AgeUnit.MINUTES -> stringResource(R.string.tm_ago_minutes, age.value.toInt())
+                Format.AgeUnit.HOURS -> stringResource(R.string.tm_ago_hours, age.value.toInt())
+                Format.AgeUnit.DAYS -> stringResource(R.string.tm_ago_days, age.value.toInt())
+            }
+            stringResource(R.string.tm_backed_up, ago) to
+                if (now - lastMillis > 24 * 3_600_000L) WarmColor else MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        else -> return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.History, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+    }
+}
+
+@Composable
+private fun DisksTile(stats: StatsMessage, columns: Int, modifier: Modifier) {
+    val timeMachine = stats.timeMachine
+    Tile(
+        stringResource(R.string.tile_disks), modifier,
+        trailing = timeMachine?.let { { TimeMachineStatus(it) } },
+    ) {
+        val perColumn = (stats.disks.size + columns - 1) / columns
+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        stats.disks.chunked(perColumn).forEach { group ->
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            group.forEach { disk ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(disk.name, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(110.dp),
-                        maxLines = 1)
+                    Text(disk.name, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.width(if (columns > 1) 96.dp else 110.dp),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                     UsageBar(
                         fraction = if (disk.totalBytes > 0) disk.usedBytes.toFloat() / disk.totalBytes else 0f,
                         color = DiskColor,
@@ -429,9 +492,12 @@ private fun DisksTile(stats: StatsMessage, modifier: Modifier) {
                         stringResource(R.string.disk_free, Format.bytes(disk.totalBytes - disk.usedBytes)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                     )
                 }
             }
+        }
+        }
         }
     }
 }
@@ -518,11 +584,15 @@ private fun ActionsGrid(
 
     val moveEarlier = stringResource(R.string.action_move_earlier)
     val moveLater = stringResource(R.string.action_move_later)
+    BoxWithConstraints(modifier) {
+    // Shrink the buttons so every row shows without scrolling, down to a comfortable touch size.
+    val rows = (order.size + columns - 1) / columns
+    val buttonHeight = ((maxHeight - 8.dp * (rows - 1)) / rows).coerceIn(56.dp, 76.dp)
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = gridState,
         // Positions here are the grid's, which stay put while a button moves under the finger.
-        modifier = modifier.pointerInput(Unit) {
+        modifier = Modifier.fillMaxSize().pointerInput(Unit) {
             detectDragGesturesAfterLongPress(
                 onDragStart = { onStart(it) },
                 onDrag = { change, amount ->
@@ -545,7 +615,7 @@ private fun ActionsGrid(
                 onClick = { onRunAction(action.id) },
                 lifted = dragging,
                 modifier = Modifier
-                    .height(76.dp)
+                    .height(buttonHeight)
                     .then(
                         if (dragging) {
                             Modifier.zIndex(1f).graphicsLayer {
@@ -567,5 +637,6 @@ private fun ActionsGrid(
                     },
             )
         }
+    }
     }
 }

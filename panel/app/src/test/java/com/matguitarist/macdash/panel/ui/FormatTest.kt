@@ -26,6 +26,22 @@ class FormatTest {
     }
 
     @Test
+    fun backupAge() {
+        val now = 1_800_000_000_000L
+        fun age(ms: Long) = Format.age(now, now - ms)
+        val minute = 60_000L
+        val hour = 60 * minute
+        assertEquals(Format.Age(Format.AgeUnit.NOW, 0), age(59_000))
+        assertEquals(Format.Age(Format.AgeUnit.NOW, 0), Format.age(now, now + minute))
+        assertEquals(Format.Age(Format.AgeUnit.MINUTES, 1), age(minute))
+        assertEquals(Format.Age(Format.AgeUnit.MINUTES, 59), age(59 * minute + 30_000))
+        assertEquals(Format.Age(Format.AgeUnit.HOURS, 1), age(hour))
+        assertEquals(Format.Age(Format.AgeUnit.HOURS, 47), age(47 * hour + 59 * minute))
+        assertEquals(Format.Age(Format.AgeUnit.DAYS, 2), age(48 * hour))
+        assertEquals(Format.Age(Format.AgeUnit.DAYS, 10), age(240 * hour))
+    }
+
+    @Test
     fun modelNames() {
         assertEquals("Opus 5.5", Format.modelName("claude-opus-5-5"))
         assertEquals("Haiku 5.5", Format.modelName("claude-haiku-5-5"))

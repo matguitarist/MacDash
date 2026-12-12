@@ -78,11 +78,13 @@ The phone remembers the last connection and reconnects on its own (cable unplugg
 
 Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/actions.json`. Edit it, then **Reload Actions**; the phone updates immediately. Action kinds: `openApp`, `openURL`, `shortcut`, `keys`, `media`, `shell`. See [PROTOCOL.md](PROTOCOL.md#actions-file).
 
-## Status (v0.5)
+## Status (v0.7)
 
 **Built and checked (2026-12-01, 0.2.0):** the agent builds clean (`swift build`, `build-agent-app.sh`); the panel builds with no Kotlin warnings (JDK 21, `./gradlew :app:assembleDebug`). The agent was tested over the real protocol, over loopback and over the LAN with no token, a wrong token, and the right one. The panel was run on a Pixel 7 Pro over USB: live stats, Bonjour discovery, auto-reconnect, and action buttons (success flash) all work.
 
 **Features:**
+- Time Machine (0.7.0): "Backed up 2 h ago" in the Disks tile title, amber after a day, red when a backup failed, progress while one runs. The agent needs Full Disk Access for this (System Settings › Privacy & Security); without it the line is hidden
+- Layout (0.7.0): in landscape the header is one line (name and address) and disks sit in two columns, so every tile and button fits on a 6.7" phone; in portrait the buttons take only their rows
 - Claude alerts (0.5.0): the phone chimes and shows "Your turn" when a session hands the turn back; tap it, or a session on the Claude page, to bring its terminal tab forward on the Mac (Accessibility). The bell on the Claude page turns the chime off
 - Thimble page (0.5.0): Today and Inbox from Thimble; tap the circle to complete a task, with Undo
 - Controls page (0.5.0): sound output, volume and mute, microphone mute, keep the Mac awake, lock, sleep displays
@@ -106,6 +108,19 @@ Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/ac
 - [ ] Ping / jitter tile (gateway, ISP, 1.1.1.1)
 - [ ] Unraid and Ollama tiles
 - [ ] Configurable layout from the phone
+- [ ] Tap a tile for details: 1-hour graph and top processes, with Quit
+- [ ] Threshold alerts (heat, disk almost full, swap, failed backup) with the chime
+- [ ] Bluetooth device batteries (keyboard, mouse, AirPods)
+- [ ] Next calendar event in the header
+- [ ] Focus and Do Not Disturb on the Controls page
+- [ ] Clipboard both ways
+- [ ] Connected phone shown in the menu bar menu
+- [ ] Wake the Mac (Wake-on-LAN) from the dim clock
+- [ ] Album art in Now Playing
+- [ ] Night mode for the always-on clock
+- [ ] Watch the phone's heat and battery
+- [ ] Edit a button from the phone
+- [ ] Switch between several Macs
 
 ## Notes
 

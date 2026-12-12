@@ -23,7 +23,7 @@ nonisolated final class DashServer: @unchecked Sendable {
     static let defaultPort: UInt16 = 8765
     static let defaultTLSPort: UInt16 = 8766
     static let bonjourType = "_macdash._tcp"
-    static let agentVersion = "0.6.0"
+    static let agentVersion = "0.7.0"
 
     typealias ListeningHandler = @MainActor @Sendable (_ listening: Bool, _ error: String?) -> Void
     typealias ClientsHandler = @MainActor @Sendable ([ClientSummary]) -> Void
