@@ -192,6 +192,7 @@ private fun PanelApp(viewModel: PanelViewModel) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
         ) { padding ->
         val currentHello = hello
         val contentModifier = Modifier.fillMaxSize().padding(padding)
