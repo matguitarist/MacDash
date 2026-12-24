@@ -23,7 +23,8 @@ struct MessageTests {
                      tasks: nil,
                      presence: nil,
                      controls: nil,
-                     timeMachine: nil)
+                     timeMachine: nil,
+                     alerts: [])
     }
 
     /// Older panels and Intel Macs rely on missing fields being left out, not null.

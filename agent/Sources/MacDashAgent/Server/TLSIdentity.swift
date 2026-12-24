@@ -5,6 +5,7 @@ import AppKit
 import CoreImage
 import CryptoKit
 import Foundation
+import ProcessKit
 import Security
 
 nonisolated struct TLSIdentity: @unchecked Sendable {
@@ -14,10 +15,7 @@ nonisolated struct TLSIdentity: @unchecked Sendable {
 
     private static let p12Passphrase = "macdash"
 
-    static var defaultDirectory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("MacDash", isDirectory: true)
-    }
+    static var defaultDirectory: URL { AgentEnvironment.supportDirectory }
 
     static func loadOrCreate(in directory: URL = defaultDirectory) -> TLSIdentity? {
         let fm = FileManager.default
@@ -84,19 +82,8 @@ nonisolated struct TLSIdentity: @unchecked Sendable {
     }
 
     private static func runOpenSSL(_ arguments: [String]) -> Bool {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")
-        process.arguments = arguments
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-            return process.terminationStatus == 0
-        } catch {
-            return false
-        }
+        (try? Shell.runSync("/usr/bin/openssl", arguments, options: Shell.Options(timeout: .seconds(20))))?
+            .succeeded ?? false
     }
 
     private static func importIdentity(p12Data: Data) -> SecIdentity? {

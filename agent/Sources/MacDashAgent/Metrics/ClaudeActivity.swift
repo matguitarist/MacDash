@@ -1,9 +1,11 @@
 // Claude Code activity on this Mac, read from its session logs:
 //   ~/.claude/projects/<project>/<session>.jsonl, one JSON object per line.
 // Read-only, and incremental: each scan reads only the bytes added since the
-// last one. The plan's 5-hour and weekly limits come from the file Thimble's
-// status line hook (`thimble usage-hook`) keeps, ~/.claude/thimble/limits.json. Only titles, project folder names, states and token counts leave
-// the Mac; prompts and replies are never sent.
+// last one. The plan's 5-hour and weekly limits come from the file Slipway's
+// status line hook (`slipway usage-hook`) keeps, ~/.claude/slipway/limits.json.
+// Subagents log to <session>/subagents/*.jsonl; their tokens count, their state doesn't.
+// Only titles, project folder names, states and token counts leave the Mac;
+// prompts and replies are never sent.
 
 import Foundation
 import os
@@ -58,7 +60,7 @@ actor ClaudeScanner {
     }()
 
     init(root: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects"),
-         limitsFile: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/thimble/limits.json")) {
+         limitsFile: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/slipway/limits.json")) {
         self.root = root
         self.limitsFile = limitsFile
     }
@@ -70,15 +72,12 @@ actor ClaudeScanner {
             at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return nil }
 
         for dir in projectDirs {
-            guard let logs = try? FileManager.default.contentsOfDirectory(
-                at: dir, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])
-            else { continue }
-            for log in logs where log.pathExtension == "jsonl" {
-                let modified = (try? log.resourceValues(forKeys: [.contentModificationDateKey]))?
-                    .contentModificationDate ?? .distantPast
-                // Untouched since midnight: nothing for today's totals or the list.
-                guard modified >= startOfDay || files[log] != nil else { continue }
-                read(log, today: today)
+            for log in logs(in: dir) where readIfChanged(log, startOfDay: startOfDay, today: today) {
+                // Only a session used today can have subagents that worked today.
+                let subagents = log.deletingPathExtension().appendingPathComponent("subagents")
+                for agentLog in logs(in: subagents) {
+                    readIfChanged(agentLog, startOfDay: startOfDay, today: today)
+                }
             }
         }
 
@@ -116,7 +115,7 @@ actor ClaudeScanner {
 
     // MARK: - Limits
 
-    /// Thimble's format: {"fiveHour":{"usedPercent":6,"resetsAt":"…Z"},"week":{…},"readAt":"…Z"}.
+    /// Slipway's format: {"fiveHour":{"usedPercent":6,"resetsAt":"…Z"},"week":{…},"readAt":"…Z"}.
     private struct LimitsFile: Decodable {
         struct Window: Decodable {
             var usedPercent: Double
@@ -142,6 +141,26 @@ actor ClaudeScanner {
     }
 
     // MARK: - Reading
+
+    private static let logKeys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]
+
+    private func logs(in directory: URL) -> [URL] {
+        let entries = try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: Array(Self.logKeys), options: [.skipsHiddenFiles])
+        return (entries ?? []).filter { $0.pathExtension == "jsonl" }
+    }
+
+    /// False for a log untouched since midnight: nothing for today's totals or the list.
+    @discardableResult
+    private func readIfChanged(_ log: URL, startOfDay: Date, today: String) -> Bool {
+        let values = try? log.resourceValues(forKeys: Self.logKeys)
+        let known = files[log]
+        guard (values?.contentModificationDate ?? .distantPast) >= startOfDay || known != nil else { return false }
+        // Most logs didn't grow since the last scan: don't even open them.
+        if let known, known.day == today, let size = values?.fileSize, UInt64(size) == known.offset { return true }
+        read(log, today: today)
+        return true
+    }
 
     private func read(_ url: URL, today: String) {
         var state = files[url] ?? FileState()
@@ -195,23 +214,35 @@ actor ClaudeScanner {
             if let title = object["aiTitle"] as? String, !title.isEmpty { state.title = title }
             return
         }
-        // Subagents write into the same log; the session's state is the main thread's.
-        if object["isSidechain"] as? Bool == true { return }
+        // Subagents spend tokens too, but the session's state is the main thread's.
+        if object["isSidechain"] as? Bool == true {
+            countUsage(object, fallbackModel: nil, to: &state, today: today)
+            return
+        }
         // The folder the session started in names it; a later `cd` doesn't rename it.
         if state.project == nil, let cwd = object["cwd"] as? String { state.project = (cwd as NSString).lastPathComponent }
 
-        let timestamp = (object["timestamp"] as? String).flatMap { isoFormatter.date(from: $0) }
-        if let timestamp { state.lastActivity = max(state.lastActivity ?? timestamp, timestamp) }
+        if let timestamp = timestamp(of: object) { state.lastActivity = max(state.lastActivity ?? timestamp, timestamp) }
         state.lastRole = type
 
         guard type == "assistant", let message = object["message"] as? [String: Any] else { return }
         state.lastStopReason = message["stop_reason"] as? String
         if let model = message["model"] as? String, !model.hasPrefix("<") { state.model = model }
 
-        guard let timestamp, dayFormatter.string(from: timestamp) == today,
+        countUsage(object, fallbackModel: state.model, to: &state, today: today)
+    }
+
+    private func timestamp(of object: [String: Any]) -> Date? {
+        (object["timestamp"] as? String).flatMap { isoFormatter.date(from: $0) }
+    }
+
+    private func countUsage(_ object: [String: Any], fallbackModel: String?, to state: inout FileState, today: String) {
+        guard let timestamp = timestamp(of: object), dayFormatter.string(from: timestamp) == today,
+              let message = object["message"] as? [String: Any],
               let id = message["id"] as? String,
               let usage = message["usage"] as? [String: Any] else { return }
-        state.usageToday[id] = Usage(model: state.model ?? "unknown",
+        let named = (message["model"] as? String).flatMap { $0.hasPrefix("<") ? nil : $0 }
+        state.usageToday[id] = Usage(model: named ?? fallbackModel ?? "unknown",
                                      input: usage["input_tokens"] as? Int ?? 0,
                                      output: usage["output_tokens"] as? Int ?? 0,
                                      cacheRead: usage["cache_read_input_tokens"] as? Int ?? 0,

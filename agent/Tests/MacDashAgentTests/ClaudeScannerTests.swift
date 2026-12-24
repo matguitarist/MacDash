@@ -81,6 +81,24 @@ struct ClaudeScannerTests {
         #expect(stats.sessions.first?.state == "waiting")
     }
 
+    /// Claude Code writes subagents to <session>/subagents/: their tokens count for today,
+    /// under their own model, and they never show as sessions.
+    @Test func subagentTokensCountTowardToday() async throws {
+        _ = try write("a.jsonl", [assistant("m1", stop: "end_turn", output: 100, secondsAgo: 30)])
+        try FileManager.default.createDirectory(at: project.appendingPathComponent("a/subagents"),
+                                                withIntermediateDirectories: true)
+        let haiku = assistant("s1", stop: "tool_use", output: 7, secondsAgo: 10, sidechain: true)
+            .replacingOccurrences(of: "claude-opus-5-5", with: "claude-haiku-5-5")
+        _ = try write("a/subagents/agent-1.jsonl", [haiku])
+        let scanner = ClaudeScanner(root: root, limitsFile: noLimits)
+        for _ in 1...2 { // a second scan must not count anything twice
+            let stats = try #require(await scanner.scan(now: now))
+            #expect(stats.sessions.count == 1)
+            #expect(stats.today.map(\.model) == ["claude-opus-5-5", "claude-haiku-5-5"])
+            #expect(stats.today.map(\.outputTokens) == [100, 7])
+        }
+    }
+
     @Test func oldSessionsAreNotListed() async throws {
         _ = try write("a.jsonl", [assistant("m1", stop: "end_turn", output: 1, secondsAgo: 3 * 3600)])
         let stats = try #require(await ClaudeScanner(root: root, limitsFile: noLimits).scan(now: now))
@@ -116,7 +134,7 @@ struct ClaudeScannerTests {
         #expect(stats.sessions.first?.project == "Demo")
     }
 
-    @Test func readsThePlanLimitsThimbleKeeps() async throws {
+    @Test func readsThePlanLimitsSlipwayKeeps() async throws {
         _ = try write("a.jsonl", [assistant("m1", stop: "end_turn", output: 1, secondsAgo: 5)])
         let limits = root.appendingPathComponent("limits.json")
         try #"{"fiveHour":{"resetsAt":"2026-12-01T22:20:00Z","usedPercent":6},"readAt":"2026-12-01T19:59:00Z","week":{"resetsAt":"2026-12-07T12:00:00Z","usedPercent":38.5}}"#

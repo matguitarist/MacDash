@@ -1,0 +1,15 @@
+{
+  "originHash" : "e82e451ef96d92e2dd6360235680cc9cc591afd25ab33941902de99777e15c5e",
+  "pins" : [
+    {
+      "identity" : "processkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/matguitarist/ProcessKit",
+      "state" : {
+        "revision" : "5e7b56d8e899a3b6b9133a3e38144d52eac27f44",
+        "version" : "0.5.0"
+      }
+    }
+  ],
+  "version" : 3
+}

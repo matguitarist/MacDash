@@ -3,6 +3,7 @@
 // Refreshed in the background at most every 30 s, so the stats loop never waits for tmutil.
 
 import Foundation
+import ProcessKit
 
 nonisolated final class TimeMachineSampler: @unchecked Sendable {
     static let preferencesPath = "/Library/Preferences/com.apple.TimeMachine.plist"
@@ -46,21 +47,9 @@ nonisolated final class TimeMachineSampler: @unchecked Sendable {
     }
 
     private static func run(_ arguments: [String]) -> Data? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/tmutil")
-        process.arguments = arguments
-        process.standardInput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        let output = Pipe()
-        process.standardOutput = output
-        do { try process.run() } catch { return nil }
         // tmutil can wait forever for a privacy permission the agent doesn't have.
-        let timeout = DispatchWorkItem { if process.isRunning { process.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 10, execute: timeout)
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        timeout.cancel()
-        return process.terminationStatus == 0 ? data : nil
+        let output = try? Shell.runSync("/usr/bin/tmutil", arguments, options: Shell.Options(timeout: .seconds(10)))
+        return output.flatMap { $0.succeeded ? $0.stdout : nil }
     }
 
     // MARK: - Fallback parsing (pure, for tests)

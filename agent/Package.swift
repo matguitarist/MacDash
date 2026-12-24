@@ -6,9 +6,13 @@ import PackageDescription
 let package = Package(
     name: "MacDashAgent",
     platforms: [.macOS(.v15)],
+    dependencies: [
+        .package(url: "https://github.com/matguitarist/ProcessKit", from: "0.5.0"),
+    ],
     targets: [
         .executableTarget(
             name: "MacDashAgent",
+            dependencies: [.product(name: "ProcessKit", package: "ProcessKit")],
             path: "Sources/MacDashAgent",
             swiftSettings: [
                 // UI code needs no annotations; the server and samplers opt out

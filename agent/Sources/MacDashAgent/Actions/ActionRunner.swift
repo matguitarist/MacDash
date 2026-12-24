@@ -4,6 +4,7 @@
 
 import AppKit
 import ApplicationServices
+import ProcessKit
 
 nonisolated struct ActionOutcome: Sendable {
     let ok: Bool
@@ -59,24 +60,15 @@ nonisolated final class ActionRunner {
     // MARK: - Processes
 
     func runProcess(_ path: String, arguments: [String], completion: @escaping @Sendable (ActionOutcome) -> Void) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        let errorPipe = Pipe()
-        process.standardError = errorPipe
-        process.standardOutput = FileHandle.nullDevice
-        process.terminationHandler = { finished in
-            if finished.terminationStatus == 0 {
-                completion(.success)
-            } else {
-                let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
-                let errorText = String(data: errorData, encoding: .utf8)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                completion(.failure(errorText?.isEmpty == false ? errorText! : "Exit code \(Int(finished.terminationStatus))"))
-            }
-        }
+        // stderr is read while the command runs, so one that writes a lot of it can't block;
+        // only its end is kept, for the message.
+        let options = Shell.Options(stdout: .discard, keepsLast: 4096)
         do {
-            try process.run()
+            _ = try Shell.start(path, arguments, options: options) { output in
+                guard !output.succeeded else { return completion(.success) }
+                let errorText = output.errorText.trimmingCharacters(in: .whitespacesAndNewlines)
+                completion(.failure(errorText.isEmpty ? "Exit code \(output.status)" : errorText))
+            }
         } catch {
             completion(.failure(error.localizedDescription))
         }

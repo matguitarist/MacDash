@@ -11,6 +11,7 @@ nonisolated final class DiskSampler {
         .volumeAvailableCapacityKey,
         .volumeIsLocalKey,
         .volumeIsBrowsableKey,
+        .volumeIsReadOnlyKey,
     ]
 
     func sample() -> [DiskStats] {
@@ -35,7 +36,9 @@ nonisolated final class DiskSampler {
             let usedBytes = totalBytes - min(totalBytes, UInt64(max(available, 0)))
             return DiskStats(name: values.volumeName ?? url.lastPathComponent,
                              usedBytes: usedBytes,
-                             totalBytes: totalBytes)
+                             totalBytes: totalBytes,
+                             // The system volume is sealed, yet its free space is the data volume's.
+                             isReadOnly: values.volumeIsReadOnly == true && url.path != "/")
         }
     }
 }

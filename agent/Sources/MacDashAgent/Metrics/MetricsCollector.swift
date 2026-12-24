@@ -23,32 +23,50 @@ nonisolated final class MetricsCollector {
     /// Sound and power controls; the server applies the phone's changes through it.
     let controls = MacControls()
 
-    /// Disks are refreshed every N samples (≈10 s at the default 1 s interval).
-    private let diskRefreshInterval = 10
-    private var samplesSinceDiskRefresh = Int.max
+    /// The last hour, for the phone's detail view.
+    private(set) var history = HistoryStore()
+    private var alertRules = AlertRules()
+
+    /// Disks change slowly, and reading every temperature sensor was half the agent's work.
+    private static let diskInterval: TimeInterval = 10
+    private static let thermalInterval: TimeInterval = 5
+    private var lastDisks = Date.distantPast
+    private var lastThermal = Date.distantPast
     private var cachedDisks: [DiskStats] = []
+    private var cachedThermal: ThermalStats?
 
-    func collect() -> StatsMessage {
-        if samplesSinceDiskRefresh >= diskRefreshInterval {
+    func collect(presence: PresenceStats) -> StatsMessage {
+        let now = Date()
+        if now.timeIntervalSince(lastDisks) >= Self.diskInterval {
             cachedDisks = diskSampler.sample()
-            samplesSinceDiskRefresh = 0
+            lastDisks = now
         }
-        samplesSinceDiskRefresh += 1
+        if now.timeIntervalSince(lastThermal) >= Self.thermalInterval {
+            cachedThermal = temperatureSampler.sample()
+            lastThermal = now
+        }
+        let memory = memorySampler.sample()
+        let timeMachine = timeMachineSampler.sample()
+        let alerts = alertRules.evaluate(now: now, thermal: cachedThermal, disks: cachedDisks,
+                                         swapUsed: memory.swapUsedBytes, timeMachine: timeMachine)
 
-        return StatsMessage(timestamp: Int64(Date().timeIntervalSince1970 * 1000),
+        let stats = StatsMessage(timestamp: Int64(now.timeIntervalSince1970 * 1000),
                             cpu: cpuSampler.sample(),
-                            memory: memorySampler.sample(),
+                            memory: memory,
                             gpu: gpuSampler.sample(),
                             network: networkSampler.sample(),
                             disks: cachedDisks,
-                            thermal: temperatureSampler.sample(),
+                            thermal: cachedThermal,
                             power: powerSampler.sample(),
                             nowPlaying: nowPlaying.value,
                             claude: claude.value,
                             gemini: gemini.value,
                             tasks: tasks.value,
-                            presence: PresenceSampler.sample(),
+                            presence: presence,
                             controls: controls.state(),
-                            timeMachine: timeMachineSampler.sample())
+                            timeMachine: timeMachine,
+                            alerts: alerts)
+        history.add(stats)
+        return stats
     }
 }

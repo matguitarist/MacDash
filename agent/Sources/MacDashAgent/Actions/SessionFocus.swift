@@ -19,7 +19,7 @@ enum SessionFocus {
                 if let name = app.localizedName, name.localizedCaseInsensitiveContains("Antigravity") { return true }
                 return bundle.localizedCaseInsensitiveContains("antigravity")
             }
-            .sorted { first, _ in first.bundleIdentifier == preferred }
+            .sorted { $0.bundleIdentifier == preferred && $1.bundleIdentifier != preferred }
 
         for app in apps {
             let element = AXUIElementCreateApplication(app.processIdentifier)

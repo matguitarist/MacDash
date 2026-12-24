@@ -3,7 +3,8 @@
 // - Listens on TCP 8765 and advertises "_macdash._tcp" over Bonjour.
 // - Loopback connections (USB via `adb reverse`) are trusted immediately.
 // - Any other connection (Wi-Fi) must send {"type":"auth","token":…} first.
-// - While at least one client is authenticated, stats are pushed every second.
+// - While at least one client is authenticated, stats are pushed every second
+//   (every 5 s while the Mac is locked or its displays sleep).
 //
 // All mutable state lives on one serial queue, so no locks are needed. Swift
 // can't see that confinement, hence @unchecked Sendable on DashServer and
@@ -12,18 +13,28 @@
 
 import Foundation
 import Network
+import ProcessKit
 
 nonisolated struct ClientSummary: Identifiable, Equatable, Sendable {
+    enum Link: Sendable { case usb, wifi, encryptedWiFi }
+
     let id: ObjectIdentifier
+    /// The phone's name, or its address until it says it (panels before 0.8.0 never do).
     let label: String
-    let isUSB: Bool
+    let link: Link
+    let since: Date
 }
 
 nonisolated final class DashServer: @unchecked Sendable {
-    static let defaultPort: UInt16 = 8765
-    static let defaultTLSPort: UInt16 = 8766
     static let bonjourType = "_macdash._tcp"
-    static let agentVersion = "0.7.0"
+    static let agentVersion = "0.8.0"
+    /// How long to wait before listening again after a failure (another copy held the port…).
+    private static let listenRetryDelay: TimeInterval = 5
+    /// Messages a slow phone may have waiting before it's skipped, and how long before it's dropped.
+    private static let maxBacklog = 5
+    private static let backlogTimeout: TimeInterval = 30
+    /// One stats message in this many seconds while nobody can see the Mac's screen.
+    private static let awayInterval = 5
 
     typealias ListeningHandler = @MainActor @Sendable (_ listening: Bool, _ error: String?) -> Void
     typealias ClientsHandler = @MainActor @Sendable ([ClientSummary]) -> Void
@@ -54,27 +65,45 @@ nonisolated final class DashServer: @unchecked Sendable {
     private var tlsListener: NWListener?
     private var clients: [ObjectIdentifier: Client] = [:]
     private var statsTimer: DispatchSourceTimer?
+    private var ticksSinceStats = 0
+    private var wasAway = false
+    private var isStopped = false
+    /// Processes shown on a phone's detail view, and their paths: only these can be quit from there.
+    private var shownProcesses: [pid_t: String] = [:]
     /// Tasks the phone completed, and when: only these can be reopened (Undo), for 10 minutes.
     private var completedFromPhone: [String: Date] = [:]
 
     private final class Client: @unchecked Sendable {
         let connection: NWConnection
         let isLoopback: Bool
+        let isEncrypted: Bool
+        let since = Date()
         var isAuthenticated: Bool
+        /// Given by the phone after hello.
+        var name: String?
+        /// Messages handed to the network and not sent yet, and when one last went out.
+        var backlog = 0
+        var lastSent = Date()
+        var isReadingDetails = false
 
-        init(connection: NWConnection, isLoopback: Bool) {
+        init(connection: NWConnection, isLoopback: Bool, isEncrypted: Bool) {
             self.connection = connection
             self.isLoopback = isLoopback
+            self.isEncrypted = isEncrypted
             self.isAuthenticated = isLoopback
         }
 
+        var link: ClientSummary.Link { isLoopback ? .usb : isEncrypted ? .encryptedWiFi : .wifi }
+
         var label: String {
+            if let name { return name }
+            if isLoopback { return "USB" }
             if case let .hostPort(host, _) = connection.endpoint { return "\(host)" }
             return "\(connection.endpoint)"
         }
     }
 
-    init(port: UInt16 = DashServer.defaultPort, tlsPort: UInt16 = DashServer.defaultTLSPort,
+    init(port: UInt16 = AgentEnvironment.port, tlsPort: UInt16 = AgentEnvironment.tlsPort,
          tlsIdentity: TLSIdentity? = nil, pairingToken: String, actionStore: ActionStore,
          onListeningChanged: @escaping ListeningHandler, onClientsChanged: @escaping ClientsHandler,
          onActionsReordered: @escaping ActionsHandler) {
@@ -92,46 +121,67 @@ nonisolated final class DashServer: @unchecked Sendable {
 
     func start() {
         queue.async { [self] in
-            do {
-                let webSocketOptions = NWProtocolWebSocket.Options()
-                webSocketOptions.autoReplyPing = true
+            isStopped = false
+            listen()
+            listenSecurely()
+        }
+    }
 
-                let parameters = NWParameters.tcp
-                parameters.allowLocalEndpointReuse = true
-                parameters.defaultProtocolStack.applicationProtocols.insert(webSocketOptions, at: 0)
+    private func listen() {
+        do {
+            let parameters = NWParameters.tcp
+            let listener = try makeListener(parameters, port: port, encrypted: false)
+            listener.service = NWListener.Service(name: Host.current().localizedName, type: Self.bonjourType)
+            listener.stateUpdateHandler = { [weak self] state in self?.listenerStateChanged(state) }
+            listener.start(queue: queue)
+            self.listener = listener
+        } catch {
+            notifyListening(false, error: error.localizedDescription)
+            retryListening { $0.listen() }
+        }
+    }
 
-                guard let listenPort = NWEndpoint.Port(rawValue: port) else { return }
-                let listener = try NWListener(using: parameters, on: listenPort)
-                listener.service = NWListener.Service(name: Host.current().localizedName,
-                                                      type: Self.bonjourType)
-                listener.stateUpdateHandler = { [weak self] state in self?.listenerStateChanged(state) }
-                listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
-                listener.start(queue: queue)
-                self.listener = listener
+    /// The encrypted port. Its trouble never takes the plain one down.
+    private func listenSecurely() {
+        guard let tlsIdentity, let secIdentity = sec_identity_create(tlsIdentity.identity) else { return }
+        let tlsOptions = NWProtocolTLS.Options()
+        sec_protocol_options_set_local_identity(tlsOptions.securityProtocolOptions, secIdentity)
+        sec_protocol_options_set_min_tls_protocol_version(tlsOptions.securityProtocolOptions, .TLSv12)
+        guard let listener = try? makeListener(NWParameters(tls: tlsOptions), port: tlsPort, encrypted: true) else {
+            retryListening { $0.listenSecurely() }
+            return
+        }
+        listener.stateUpdateHandler = { [weak self] state in
+            guard case .failed = state, let self else { return }
+            self.tlsListener?.cancel()
+            self.tlsListener = nil
+            self.retryListening { $0.listenSecurely() }
+        }
+        listener.start(queue: queue)
+        tlsListener = listener
+    }
 
-                if let tlsIdentity, let tlsListenPort = NWEndpoint.Port(rawValue: tlsPort),
-                   let secIdentity = sec_identity_create(tlsIdentity.identity) {
-                    let tlsOptions = NWProtocolTLS.Options()
-                    sec_protocol_options_set_local_identity(tlsOptions.securityProtocolOptions, secIdentity)
-                    sec_protocol_options_set_min_tls_protocol_version(tlsOptions.securityProtocolOptions, .TLSv12)
-                    let tlsParams = NWParameters(tls: tlsOptions)
-                    tlsParams.allowLocalEndpointReuse = true
-                    let wssOptions = NWProtocolWebSocket.Options()
-                    wssOptions.autoReplyPing = true
-                    tlsParams.defaultProtocolStack.applicationProtocols.insert(wssOptions, at: 0)
-                    let secureListener = try NWListener(using: tlsParams, on: tlsListenPort)
-                    secureListener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
-                    secureListener.start(queue: queue)
-                    self.tlsListener = secureListener
-                }
-            } catch {
-                notifyListening(false, error: error.localizedDescription)
-            }
+    private func makeListener(_ parameters: NWParameters, port: UInt16, encrypted: Bool) throws -> NWListener {
+        let webSocketOptions = NWProtocolWebSocket.Options()
+        webSocketOptions.autoReplyPing = true
+        parameters.allowLocalEndpointReuse = true
+        parameters.defaultProtocolStack.applicationProtocols.insert(webSocketOptions, at: 0)
+        guard let endpoint = NWEndpoint.Port(rawValue: port) else { throw NWError.posix(.EINVAL) }
+        let listener = try NWListener(using: parameters, on: endpoint)
+        listener.newConnectionHandler = { [weak self] connection in self?.accept(connection, encrypted: encrypted) }
+        return listener
+    }
+
+    private func retryListening(_ listen: @escaping @Sendable (DashServer) -> Void) {
+        queue.asyncAfter(deadline: .now() + Self.listenRetryDelay) { [weak self] in
+            guard let self, !self.isStopped else { return }
+            listen(self)
         }
     }
 
     func stop() {
         queue.async { [self] in
+            isStopped = true
             stopStatsTimer()
             clients.values.forEach { $0.connection.cancel() }
             clients.removeAll()
@@ -179,7 +229,11 @@ nonisolated final class DashServer: @unchecked Sendable {
             notifyListening(true, error: nil)
         case .failed(let error):
             notifyListening(false, error: error.localizedDescription)
+            // Its "cancelled" would clear the error just shown.
+            listener?.stateUpdateHandler = nil
             listener?.cancel()
+            listener = nil
+            retryListening { $0.listen() }
         case .cancelled:
             notifyListening(false, error: nil)
         default:
@@ -189,8 +243,9 @@ nonisolated final class DashServer: @unchecked Sendable {
 
     // MARK: - Connections
 
-    private func accept(_ connection: NWConnection) {
-        let client = Client(connection: connection, isLoopback: Self.isLoopback(connection.endpoint))
+    private func accept(_ connection: NWConnection, encrypted: Bool) {
+        let client = Client(connection: connection, isLoopback: Self.isLoopback(connection.endpoint),
+                            isEncrypted: encrypted)
         let key = ObjectIdentifier(client)
         clients[key] = client
 
@@ -304,6 +359,20 @@ nonisolated final class DashServer: @unchecked Sendable {
                 }
             }
 
+        case "panel":
+            guard client.isAuthenticated, let name = message.name?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !name.isEmpty else { return }
+            client.name = String(name.prefix(60))
+            clientsDidChange()
+
+        case "details":
+            guard client.isAuthenticated else { return }
+            sendDetails(message.name, to: client)
+
+        case "quitProcess":
+            guard client.isAuthenticated else { return }
+            quitProcess(message.id ?? "", from: client)
+
         case "completeTask", "reopenTask":
             guard client.isAuthenticated else { return }
             handleTask(message, from: client)
@@ -324,6 +393,40 @@ nonisolated final class DashServer: @unchecked Sendable {
         }
     }
 
+    // MARK: - Details
+
+    /// The last hour of one metric and its heaviest processes. One at a time per phone: `top` takes a second.
+    private func sendDetails(_ name: String?, to client: Client) {
+        guard let metric = name.flatMap(DetailMetric.init) else {
+            send(ErrorMessage(message: "Unknown metric: \(name ?? "")"), to: client)
+            return
+        }
+        guard !client.isReadingDetails else { return }
+        client.isReadingDetails = true
+        Task { [weak self] in
+            let processes = await TopProcesses.read(metric)
+            let paths = (processes ?? []).filter(\.canQuit).map { ($0.id, ProcessList.path(of: $0.id)) }
+            guard let self else { return }
+            self.queue.async {
+                client.isReadingDetails = false
+                for (pid, path) in paths { self.shownProcesses[pid] = path }
+                let (times, series) = self.metrics.history.series(metric)
+                self.send(DetailsMessage(metric: metric.rawValue, times: times, series: series,
+                                         processes: processes), to: client)
+            }
+        }
+    }
+
+    private func quitProcess(_ id: String, from client: Client) {
+        let outcome: ActionOutcome
+        if let pid = pid_t(id), let path = shownProcesses[pid] {
+            outcome = TopProcesses.quit(pid: pid, path: path)
+        } else {
+            outcome = .failure("That process is gone")
+        }
+        send(ActionResultMessage(id: "quit:" + id, ok: outcome.ok, message: outcome.message), to: client)
+    }
+
     // MARK: - Tasks
 
     /// The phone may complete a task it was shown (Today or Inbox), and reopen one
@@ -339,10 +442,10 @@ nonisolated final class DashServer: @unchecked Sendable {
             return
         }
         let box = metrics.tasks
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let outcome = completing ? ThimbleCLI.complete(id) : ThimbleCLI.reopen(id)
+        Task { [weak self] in
+            let outcome = completing ? await SlipwayCLI.complete(id) : await SlipwayCLI.reopen(id)
             // Read the lists again at once, so every phone sees the change now.
-            if outcome.ok { box.set(ThimbleCLI.readLists()) }
+            if outcome.ok { box.set(await SlipwayCLI.readLists()) }
             guard let self else { return }
             self.queue.async {
                 if outcome.ok {
@@ -373,8 +476,14 @@ nonisolated final class DashServer: @unchecked Sendable {
     private func send(_ data: Data, to client: Client, then completion: (@Sendable () -> Void)? = nil) {
         let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
         let context = NWConnection.ContentContext(identifier: "text", metadata: [metadata])
+        client.backlog += 1
+        // Called on `queue`, like every handler of the connection.
         client.connection.send(content: data, contentContext: context, isComplete: true,
-                               completion: .contentProcessed { _ in completion?() })
+                               completion: .contentProcessed { _ in
+            client.backlog -= 1
+            client.lastSent = Date()
+            completion?()
+        })
     }
 
     /// Sends an error, and only closes once it has gone out: cancelling right
@@ -392,11 +501,13 @@ nonisolated final class DashServer: @unchecked Sendable {
 
     private func clientsDidChange() {
         let authenticated = clients.values.filter(\.isAuthenticated)
+        // A phone that just connected gets its first stats at the next tick, even while away.
+        ticksSinceStats = Self.awayInterval
         if authenticated.isEmpty { stopStatsTimer() } else { startStatsTimerIfNeeded() }
 
         let summaries = authenticated.map {
-            ClientSummary(id: ObjectIdentifier($0), label: $0.isLoopback ? "USB" : $0.label, isUSB: $0.isLoopback)
-        }
+            ClientSummary(id: ObjectIdentifier($0), label: $0.label, link: $0.link, since: $0.since)
+        }.sorted { $0.since < $1.since }
         let handler = onClientsChanged
         Task { @MainActor in handler(summaries) }
     }
@@ -416,9 +527,22 @@ nonisolated final class DashServer: @unchecked Sendable {
     }
 
     private func broadcastStats() {
+        // While nobody can see the Mac, the phone shows a dim clock: one message in five is enough.
+        // Presence itself is read every second, so unlocking the Mac wakes the phone at once.
+        let presence = PresenceSampler.sample()
+        ticksSinceStats += 1
+        if presence.isAway, wasAway, ticksSinceStats < Self.awayInterval { return }
+        wasAway = presence.isAway
+        ticksSinceStats = 0
+
         // Encode once, send the same bytes to every phone.
-        guard let data = MessageCoder.encode(metrics.collect()) else { return }
-        for client in clients.values where client.isAuthenticated {
+        guard let data = MessageCoder.encode(metrics.collect(presence: presence)) else { return }
+        for (key, client) in clients where client.isAuthenticated {
+            guard client.backlog < Self.maxBacklog else {
+                // Asleep or out of range: old stats are worth nothing, so none pile up.
+                if Date().timeIntervalSince(client.lastSent) > Self.backlogTimeout { drop(key) }
+                continue
+            }
             send(data, to: client)
         }
     }

@@ -37,36 +37,49 @@ nonisolated struct DashAction: Codable, Identifiable, Sendable, Hashable {
 
 /// Read by the server's queue, reloaded from the menu bar: the list sits behind a lock.
 nonisolated final class ActionStore: Sendable {
-    private let state = OSAllocatedUnfairLock<[DashAction]>(initialState: [])
-
-    var actions: [DashAction] { state.withLock { $0 } }
-
-    static var configURL: URL {
-        let supportDirectory = FileManager.default.urls(for: .applicationSupportDirectory,
-                                                        in: .userDomainMask)[0]
-        return supportDirectory.appendingPathComponent("MacDash/actions.json")
+    private struct State {
+        var actions: [DashAction] = []
+        /// The file on disk couldn't be read, so `actions` isn't what it holds.
+        var fileIsUnreadable = false
     }
 
-    /// Returns an error description if the file couldn't be read; defaults are used instead.
+    private let state = OSAllocatedUnfairLock<State>(initialState: State())
+    private let url: URL
+
+    init(url: URL = ActionStore.configURL) {
+        self.url = url
+    }
+
+    var actions: [DashAction] { state.withLock { $0.actions } }
+
+    static var configURL: URL { AgentEnvironment.supportDirectory.appendingPathComponent("actions.json") }
+
+    /// Where an unreadable file goes before a new one takes its place.
+    var unreadableCopyURL: URL { url.deletingLastPathComponent().appendingPathComponent("actions-unreadable.json") }
+
+    /// Returns an error description if the file couldn't be read: the buttons stay as they
+    /// were, or are the defaults at launch.
     @discardableResult
     func reload() -> String? {
-        let url = Self.configURL
         if !FileManager.default.fileExists(atPath: url.path) {
             writeDefaults(to: url)
         }
         do {
             let data = try Data(contentsOf: url)
             let decoded = try JSONDecoder().decode([DashAction].self, from: data)
-            state.withLock { $0 = decoded }
+            state.withLock { $0 = State(actions: decoded) }
             return nil
         } catch {
-            state.withLock { $0 = Self.defaultActions }
+            state.withLock {
+                $0.fileIsUnreadable = true
+                if $0.actions.isEmpty { $0.actions = Self.defaultActions }
+            }
             return "actions.json: \(error.localizedDescription)"
         }
     }
 
     func action(withID id: String) -> DashAction? {
-        state.withLock { actions in actions.first { $0.id == id } }
+        actions.first { $0.id == id }
     }
 
     /// Writes the list and makes it current. Returns an error description if it couldn't be written.
@@ -76,10 +89,14 @@ nonisolated final class ActionStore: Sendable {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         do {
             let data = try encoder.encode(actions)
-            let url = Self.configURL
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            // A typo made by hand mustn't cost the whole file when a button moves on the phone.
+            if state.withLock({ $0.fileIsUnreadable }), FileManager.default.fileExists(atPath: url.path) {
+                try? FileManager.default.removeItem(at: unreadableCopyURL)
+                try FileManager.default.copyItem(at: url, to: unreadableCopyURL)
+            }
             try data.write(to: url, options: .atomic)
-            state.withLock { $0 = actions }
+            state.withLock { $0 = State(actions: actions) }
             return nil
         } catch {
             return "actions.json: \(error.localizedDescription)"

@@ -403,19 +403,21 @@ nonisolated enum AgyUsageCLI {
         return GeminiLimits(groups: groups, readAt: Int64(now.timeIntervalSince1970 * 1000))
     }
 
-    static func fetch(timeout: TimeInterval = 15) -> GeminiLimits? {
+    static func fetch() async -> GeminiLimits? {
         guard let path else { return nil }
-        switch ThimbleCLI.run(path, ["usage", "--json"], timeout: timeout) {
+        switch await Tool.run(path, ["usage", "--json"], timeout: .seconds(15), name: "Antigravity") {
         case .success(let data): return decode(data)
         case .failure: return nil
         }
     }
 }
 
-/// Scans local Antigravity state every 5 s and refreshes `agy usage --json` every 60 s while a panel is connected.
+/// Scans local Antigravity state every 5 s and refreshes `agy usage --json` every 60 s while a panel is
+/// connected (every 10 min while nobody is at the Mac).
 final class GeminiMonitor {
     private static let interval: Duration = .seconds(5)
     private nonisolated static let limitsInterval: TimeInterval = 60
+    private nonisolated static let awayLimitsInterval: TimeInterval = 600
     private let scanner = GeminiScanner()
     private let box: GeminiBox
     private var task: Task<Void, Never>?
@@ -434,8 +436,10 @@ final class GeminiMonitor {
             var lastStates: [String: String]?
             while !Task.isCancelled {
                 let now = Date()
-                if now.timeIntervalSince(lastLimitsFetch) >= Self.limitsInterval {
-                    if let fresh = AgyUsageCLI.fetch() {
+                let age = now.timeIntervalSince(lastLimitsFetch)
+                if age >= Self.awayLimitsInterval
+                    || (age >= Self.limitsInterval && !PresenceSampler.sample().isAway) {
+                    if let fresh = await AgyUsageCLI.fetch() {
                         cachedLimits = fresh
                     }
                     lastLimitsFetch = Date()
@@ -447,12 +451,13 @@ final class GeminiMonitor {
                         $0.state == "waiting" && lastStates?[$0.id] == "working"
                     }
                     lastStates = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0.state) })
-                    if newlyWaiting, let fresh = AgyUsageCLI.fetch() {
+                    if newlyWaiting, let fresh = await AgyUsageCLI.fetch() {
                         cachedLimits = fresh
                         lastLimitsFetch = Date()
                         stats = await scanner.scan(limits: cachedLimits)
                     }
                 }
+                guard !Task.isCancelled else { return }
                 box.set(stats)
                 try? await Task.sleep(for: Self.interval)
             }

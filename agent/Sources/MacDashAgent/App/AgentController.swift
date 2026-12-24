@@ -25,8 +25,8 @@ final class AgentController: ObservableObject {
     @Published private(set) var installedTerminals: [TerminalApp] = TerminalApps.installed
     @Published private(set) var terminal: TerminalApp = TerminalApps.preferred
     let pairingToken = PairingToken.loadOrCreate()
-    let port = DashServer.defaultPort
-    let tlsPort = DashServer.defaultTLSPort
+    let port = AgentEnvironment.port
+    let tlsPort = AgentEnvironment.tlsPort
     let tlsIdentity = TLSIdentity.loadOrCreate()
     @Published private(set) var pairingQR: NSImage?
 

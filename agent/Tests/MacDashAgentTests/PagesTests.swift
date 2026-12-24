@@ -4,21 +4,34 @@ import Testing
 
 /// Agent 0.5.0: Today page, Controls page, jumping to a Claude session.
 struct PagesTests {
-    @Test func thimbleListsDecodeAndKeepWhatThePhoneShows() throws {
+    @Test func slipwayListsDecodeAndKeepWhatThePhoneShows() throws {
         let json = #"{"nextOffset":1,"tasks":[{"created":"2026-12-01","hasNotes":true,"heading":"General","id":"685ef831","#
-            + #""modified":"2026-12-01","project":"MacDash Roadmap","status":"open","tags":["needs-owner"],"#
+            + #""modified":"2026-12-01","project":"MacDash","status":"open","tags":["needs-owner"],"#
             + #""title":"Pick a real name"},{"id":"a1","title":"Inbox idea"}],"total":8}"#
-        let list = try #require(ThimbleCLI.decodeList(Data(json.utf8)))
+        let list = try #require(SlipwayCLI.decodeList(Data(json.utf8)))
         #expect(list.total == 8)
         #expect(list.tasks.map(\.id) == ["685ef831", "a1"])
-        #expect(list.tasks[0].project == "MacDash Roadmap")
+        #expect(list.tasks[0].project == "MacDash")
         #expect(list.tasks[0].heading == "General")
         #expect(list.tasks[1].project == nil)
-        #expect(ThimbleCLI.decodeList(Data("Thimble is locked".utf8)) == nil)
+        #expect(SlipwayCLI.decodeList(Data("Slipway is locked".utf8)) == nil)
     }
 
-    @Test func emptyThimbleListCountsZero() throws {
-        let list = try #require(ThimbleCLI.decodeList(Data(#"{"tasks":[],"total":0}"#.utf8)))
+    /// Slipway answers its errors as JSON; the phone shows the sentence, not the JSON.
+    @Test func slipwayErrorsKeepOnlyTheirSentence() {
+        let json = #"{"error":{"code":"usage","message":"tasks list has no option --today."},"ok":false}"#
+        #expect(Tool.message(stdout: Data(json.utf8), fallback: json) == "tasks list has no option --today.")
+        #expect(Tool.message(stdout: Data(), fallback: " no such file \n") == "no such file")
+        #expect(Tool.message(stdout: Data(), fallback: "") == nil)
+    }
+
+    @Test func aToolThatHangsIsStopped() async {
+        let result = await Tool.run("/bin/sleep", ["5"], timeout: .milliseconds(200), name: "Slipway")
+        #expect(result == .failure(Tool.Failure(message: "Slipway didn't answer")))
+    }
+
+    @Test func emptySlipwayListCountsZero() throws {
+        let list = try #require(SlipwayCLI.decodeList(Data(#"{"tasks":[],"total":0}"#.utf8)))
         #expect(list.tasks.isEmpty)
         #expect(list.total == 0)
     }

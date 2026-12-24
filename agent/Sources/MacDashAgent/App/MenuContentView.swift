@@ -90,9 +90,26 @@ struct MenuContentView: View {
                 Text("None").foregroundStyle(.secondary)
             } else {
                 ForEach(controller.clients) { client in
-                    Label(client.label, systemImage: client.isUSB ? "cable.connector" : "wifi")
+                    Label {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(verbatim: client.label).lineLimit(1)
+                            Text(details(of: client)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: client.link == .usb ? "cable.connector" : "wifi")
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
+        }
+    }
+
+    private func details(of client: ClientSummary) -> String {
+        let time = client.since.formatted(date: .omitted, time: .shortened)
+        return switch client.link {
+        case .usb: String(localized: "USB, since \(time)")
+        case .wifi: String(localized: "Wi-Fi, not encrypted, since \(time)")
+        case .encryptedWiFi: String(localized: "Encrypted Wi-Fi, since \(time)")
         }
     }
 

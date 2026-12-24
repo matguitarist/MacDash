@@ -42,7 +42,7 @@ nonisolated struct StatsMessage: Encodable, Sendable {
     let claude: ClaudeStats?
     /// Added in agent 0.6.0. Gemini / Antigravity sessions and today's tokens.
     let gemini: GeminiStats?
-    /// Added in agent 0.5.0. Thimble's Today and Inbox; omitted until the first read.
+    /// Added in agent 0.5.0. The owner's lists in Slipway; omitted until the first read.
     let tasks: TasksStats?
     /// Added in agent 0.5.0. Whether someone is at the Mac.
     let presence: PresenceStats?
@@ -50,6 +50,20 @@ nonisolated struct StatsMessage: Encodable, Sendable {
     let controls: ControlsStats?
     /// Added in agent 0.7.0. Omitted when Time Machine isn't set up.
     let timeMachine: TimeMachineStats?
+    /// Added in agent 0.8.0. What needs a look on the Mac right now; empty when all is well.
+    let alerts: [MacAlert]?
+}
+
+/// Something past its limit on the Mac. It stays in the stats until it's over.
+nonisolated struct MacAlert: Encodable, Sendable, Equatable {
+    enum Kind: String, Encodable, Sendable { case heat, disk, swap, backup }
+    /// Stable while it lasts: "heat", "disk:Macintosh HD", "swap", "backup".
+    let id: String
+    let kind: Kind
+    /// `disk`: the volume; `backup`: the backup disk.
+    let name: String?
+    /// `heat`: °C of the chip; `disk`: percent free; `swap`: bytes added in 10 minutes.
+    let value: Double?
 }
 
 nonisolated struct TimeMachineStats: Encodable, Sendable, Equatable {
@@ -93,6 +107,10 @@ nonisolated struct DiskStats: Encodable, Sendable {
     let name: String
     let usedBytes: UInt64
     let totalBytes: UInt64
+    /// Not sent: a full disk nobody can write to (a disk image, NTFS) is no reason for an alert.
+    var isReadOnly = false
+
+    private enum CodingKeys: CodingKey { case name, usedBytes, totalBytes }
 }
 
 nonisolated struct ThermalStats: Encodable, Sendable {
@@ -210,20 +228,23 @@ nonisolated struct GeminiModelUsage: Encodable, Sendable {
 }
 
 nonisolated struct TasksStats: Encodable, Sendable, Equatable {
-    /// At most 30 of each, in Thimble's order.
+    /// At most 30 of each, in Slipway's order. `today` holds the tasks on Now.
     let today: [TaskItem]
     let inbox: [TaskItem]
+    /// Added in agent 0.8.0. Tasks an agent finished, waiting for the owner; the phone only shows them.
+    let review: [TaskItem]
     let todayTotal: Int
     let inboxTotal: Int
-    /// Why the lists couldn't be read: "Thimble isn't installed", or the command's own error.
+    let reviewTotal: Int
+    /// Why the lists couldn't be read: "Slipway isn't installed", or the command's own error.
     let problem: String?
 
     static func failed(_ problem: String) -> TasksStats {
-        TasksStats(today: [], inbox: [], todayTotal: 0, inboxTotal: 0, problem: problem)
+        TasksStats(today: [], inbox: [], review: [], todayTotal: 0, inboxTotal: 0, reviewTotal: 0, problem: problem)
     }
 }
 
-/// One task as `thimble tasks list --json` gives it; only what the phone shows is kept.
+/// One task as `slipway tasks list --json` gives it; only what the phone shows is kept.
 nonisolated struct TaskItem: Codable, Sendable, Equatable {
     let id: String
     let title: String
@@ -238,6 +259,9 @@ nonisolated struct PresenceStats: Encodable, Sendable {
     let idleSeconds: Int
     let screenLocked: Bool
     let displaysAsleep: Bool
+
+    /// Nobody can see the Mac's screen, so the phone rests too: everything can slow down.
+    var isAway: Bool { screenLocked || displaysAsleep }
 }
 
 nonisolated struct ControlsStats: Encodable, Sendable {
@@ -268,6 +292,28 @@ nonisolated struct ActionResultMessage: Encodable, Sendable {
     let message: String?
 }
 
+/// Answer to `details` (agent 0.8.0): the last hour of one metric, and who uses it most.
+nonisolated struct DetailsMessage: Encodable, Sendable {
+    let type = "details"
+    /// cpu, memory, gpu, power or network.
+    let metric: String
+    /// Unix time in milliseconds of each point, oldest first, 10 s apart while a panel is connected.
+    let times: [Int64]
+    /// One line, or two for network (down, then up), each as long as `times`.
+    let series: [[Double]]
+    /// At most 5, heaviest first. Omitted for gpu and network, which macOS doesn't split by process here.
+    let processes: [ProcessUsage]?
+}
+
+nonisolated struct ProcessUsage: Encodable, Sendable, Equatable {
+    let id: Int32
+    let name: String
+    /// cpu: percent of one core; memory: bytes; power: macOS's energy impact.
+    let value: Double
+    /// The owner's own process, which the phone may quit.
+    let canQuit: Bool
+}
+
 nonisolated struct ErrorMessage: Encodable, Sendable {
     let type = "error"
     let message: String
@@ -285,6 +331,7 @@ nonisolated struct IncomingEnvelope: Decodable {
     /// `reorderActions`: every action ID, in the new order.
     let ids: [String]?
     /// `control`: which one (output, volume, mute, microphone, keepAwake, lockScreen, sleepDisplays).
+    /// `panel`: the phone's name. `details`: the metric.
     let name: String?
     /// `control`: mute, microphone, keepAwake.
     let on: Bool?

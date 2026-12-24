@@ -870,6 +870,36 @@
           }
         }
       }
+    },
+    "USB, since %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB, depuis %@"
+          }
+        }
+      }
+    },
+    "Wi-Fi, not encrypted, since %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi non chiffré, depuis %@"
+          }
+        }
+      }
+    },
+    "Encrypted Wi-Fi, since %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi chiffré, depuis %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
