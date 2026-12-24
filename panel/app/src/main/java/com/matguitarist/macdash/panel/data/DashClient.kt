@@ -79,7 +79,7 @@ sealed interface ConnectionStatus {
  * capped backoff until [disconnect] is called, so unplugging the cable or a
  * Mac reboot doesn't need a tap on the phone.
  */
-class DashClient(private val scope: CoroutineScope) {
+class DashClient(private val scope: CoroutineScope, private val panelName: String? = null) {
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
@@ -102,24 +102,54 @@ class DashClient(private val scope: CoroutineScope) {
     private val _agentErrors = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val agentErrors: SharedFlow<String> = _agentErrors.asSharedFlow()
 
+    private val _details = MutableStateFlow<DetailsMessage?>(null)
+    val details: StateFlow<DetailsMessage?> = _details.asStateFlow()
+
     @Volatile private var socket: WebSocket? = null
+    /** The attempt whose callbacks count. Set before its socket exists: a refused connection can answer first. */
+    @Volatile private var current: Listener? = null
     @Volatile private var target: ConnectionTarget? = null
+    @Volatile private var paused = false
     private var retryJob: Job? = null
-    private var attempt = 0
+    @Volatile private var attempt = 0
 
     fun connect(newTarget: ConnectionTarget) {
         disconnect()
         target = newTarget
         attempt = 0
-        open()
+        if (!paused) open()
+    }
+
+    /** Lets go of the Mac while nobody sees the panel, keeping what it shows. [resume] connects again. */
+    fun pause() {
+        if (paused) return
+        paused = true
+        closeSocket()
+    }
+
+    fun resume() {
+        if (!paused) return
+        paused = false
+        attempt = 0
+        if (target != null) open()
+    }
+
+    private fun closeSocket() {
+        retryJob?.cancel()
+        retryJob = null
+        current = null
+        socket?.close(1000, "bye")
+        socket = null
+    }
+
+    fun clearDetails() {
+        _details.value = null
     }
 
     fun disconnect() {
         target = null
-        retryJob?.cancel()
-        retryJob = null
-        socket?.close(1000, "bye")
-        socket = null
+        closeSocket()
+        _details.value = null
         _hello.value = null
         _stats.value = null
         _status.value = ConnectionStatus.Idle
@@ -178,27 +208,29 @@ class DashClient(private val scope: CoroutineScope) {
         attempt += 1
         _status.value = ConnectionStatus.Connecting(currentTarget, attempt)
         val request = Request.Builder().url(currentTarget.url).build()
-        socket = clientFor(currentTarget).newWebSocket(request, Listener(currentTarget))
+        val listener = Listener(currentTarget)
+        current = listener
+        socket = clientFor(currentTarget).newWebSocket(request, listener)
     }
 
     private fun scheduleRetry(failedTarget: ConnectionTarget, reason: String) {
-        if (target != failedTarget) return // user disconnected or switched Mac meanwhile
+        if (target != failedTarget || paused) return // disconnected, switched Mac or left the panel meanwhile
         val delaySeconds = minOf(2 * attempt, 10)
         _status.value = ConnectionStatus.Retrying(failedTarget, reason, delaySeconds)
         retryJob?.cancel()
         retryJob = scope.launch {
             delay(delaySeconds * 1000L)
-            if (target == failedTarget) open()
+            if (target == failedTarget && !paused) open()
         }
     }
 
     private inner class Listener(private val listenerTarget: ConnectionTarget) : WebSocketListener() {
 
         /** Ignore callbacks from a socket we already replaced. */
-        private fun isCurrent(webSocket: WebSocket) = webSocket === socket
+        private val isCurrent get() = this === current
 
         override fun onOpen(webSocket: WebSocket, response: Response) {
-            if (!isCurrent(webSocket)) return
+            if (!isCurrent) return
             // Wi-Fi connections must authenticate first; USB is trusted by the agent.
             listenerTarget.token?.takeIf { it.isNotBlank() && !listenerTarget.isUsb }?.let {
                 webSocket.send(MessageCodec.auth(it.trim().uppercase()))
@@ -206,15 +238,19 @@ class DashClient(private val scope: CoroutineScope) {
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
-            if (!isCurrent(webSocket)) return
+            if (!isCurrent) return
             when (val message = MessageCodec.decode(text)) {
                 is AgentMessage.Hello -> {
                     attempt = 0
+                    if (_status.value !is ConnectionStatus.Connected && message.value.isAtLeast(0, 8)) {
+                        panelName?.let { webSocket.send(MessageCodec.panel(it)) }
+                    }
                     _hello.value = message.value
                     _status.value = ConnectionStatus.Connected(listenerTarget, message.value.hostName)
                 }
                 is AgentMessage.Stats -> _stats.value = message.value
                 is AgentMessage.ActionResult -> _actionResults.tryEmit(message.value)
+                is AgentMessage.Details -> _details.value = message.value
                 is AgentMessage.Error -> _agentErrors.tryEmit(message.value.message)
                 null -> Unit
             }
@@ -225,13 +261,13 @@ class DashClient(private val scope: CoroutineScope) {
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-            if (!isCurrent(webSocket)) return
+            if (!isCurrent) return
             // A blank reason reads "Connection closed" in the phone's language.
             scheduleRetry(listenerTarget, reason)
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            if (!isCurrent(webSocket)) return
+            if (!isCurrent) return
             scheduleRetry(listenerTarget, t.message ?: t.javaClass.simpleName)
         }
     }

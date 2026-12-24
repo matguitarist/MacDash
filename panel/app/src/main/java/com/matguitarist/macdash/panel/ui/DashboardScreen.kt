@@ -75,15 +75,15 @@ import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 
-private val CpuColor = Color(0xFF4FC3F7)
-private val GpuColor = Color(0xFFBA68C8)
-private val MemoryColor = Color(0xFF81C784)
-private val DownloadColor = Color(0xFF4DB6AC)
-private val UploadColor = Color(0xFFFFB74D)
+internal val CpuColor = Color(0xFF4FC3F7)
+internal val GpuColor = Color(0xFFBA68C8)
+internal val MemoryColor = Color(0xFF81C784)
+internal val DownloadColor = Color(0xFF4DB6AC)
+internal val UploadColor = Color(0xFFFFB74D)
 private val DiskColor = Color(0xFF90A4AE)
-private val PowerColor = Color(0xFFFFD54F)
+internal val PowerColor = Color(0xFFFFD54F)
 private val WarmColor = Color(0xFFFFB74D)
-private val HotColor = Color(0xFFE57373)
+internal val HotColor = Color(0xFFE57373)
 
 /**
  * True in portrait: tiles are narrow (about 120 dp in a row of three on a
@@ -105,6 +105,8 @@ fun DashboardScreen(
     onMediaPrevious: () -> Unit,
     onMediaNext: () -> Unit,
     onDisconnect: () -> Unit,
+    /** Null with agents before 0.8.0, which have no details to give. */
+    onOpenDetails: ((DetailMetric) -> Unit)?,
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -119,14 +121,14 @@ fun DashboardScreen(
 
         if (isLandscape) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatsGrid(stats, history, Modifier.weight(2f))
+                StatsGrid(stats, history, onOpenDetails, Modifier.weight(2f))
                 ActionsGrid(hello.actions, actionFeedback, onRunAction, onMoveActions, columns = 3, modifier = Modifier.weight(1f))
             }
         } else {
             // Buttons take just their rows; the tiles get the rest, so their details aren't cut off.
             val rows = (hello.actions.size + 3) / 4
             val buttonHeight = 64.dp
-            StatsGrid(stats, history, Modifier.weight(1f))
+            StatsGrid(stats, history, onOpenDetails, Modifier.weight(1f))
             ActionsGrid(hello.actions, actionFeedback, onRunAction, onMoveActions, columns = 4,
                 modifier = Modifier.height(buttonHeight * rows + 8.dp * (rows - 1).coerceAtLeast(0)))
         }
@@ -275,23 +277,29 @@ private fun NowPlayingLine(
 }
 
 @Composable
-private fun StatsGrid(stats: StatsMessage?, history: StatsHistory, modifier: Modifier = Modifier) {
+private fun StatsGrid(
+    stats: StatsMessage?,
+    history: StatsHistory,
+    onOpenDetails: ((DetailMetric) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    fun open(metric: DetailMetric): (() -> Unit)? = onOpenDetails?.let { { it(metric) } }
     if (stats == null) {
         Placeholder(stringResource(R.string.waiting_stats), modifier)
         return
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CpuTile(stats, history, Modifier.weight(1f).fillMaxHeight())
-            GpuTile(stats, history, Modifier.weight(1f).fillMaxHeight())
+            CpuTile(stats, history, open(DetailMetric.Cpu), Modifier.weight(1f).fillMaxHeight())
+            GpuTile(stats, history, open(DetailMetric.Gpu), Modifier.weight(1f).fillMaxHeight())
             // Agents before 0.2.0, and Macs without sensors, send neither field.
             if (stats.power != null || stats.thermal != null) {
-                PowerTile(stats, history, Modifier.weight(1f).fillMaxHeight())
+                PowerTile(stats, history, open(DetailMetric.Power), Modifier.weight(1f).fillMaxHeight())
             }
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MemoryTile(stats, history, Modifier.weight(1f).fillMaxHeight())
-            NetworkTile(stats, history, Modifier.weight(1f).fillMaxHeight())
+            MemoryTile(stats, history, open(DetailMetric.Memory), Modifier.weight(1f).fillMaxHeight())
+            NetworkTile(stats, history, open(DetailMetric.Network), Modifier.weight(1f).fillMaxHeight())
         }
         // Side by side in landscape: one disk per line left the rows above too short.
         if (stats.disks.isNotEmpty()) {
@@ -329,8 +337,8 @@ private fun ValueRow(text: String, color: Color, details: @Composable () -> Unit
 }
 
 @Composable
-private fun CpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
-    Tile(stringResource(R.string.tile_cpu), modifier) {
+private fun CpuTile(stats: StatsMessage, history: StatsHistory, onClick: (() -> Unit)?, modifier: Modifier) {
+    Tile(stringResource(R.string.tile_cpu), modifier, onClick = onClick) {
         ValueRow(Format.percent(stats.cpu.total), CpuColor) {
             CoreBars(stats.cpu.cores, CpuColor, Modifier.fillMaxWidth().height(26.dp))
         }
@@ -339,8 +347,8 @@ private fun CpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifi
 }
 
 @Composable
-private fun GpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
-    Tile(stringResource(R.string.tile_gpu), modifier) {
+private fun GpuTile(stats: StatsMessage, history: StatsHistory, onClick: (() -> Unit)?, modifier: Modifier) {
+    Tile(stringResource(R.string.tile_gpu), modifier, onClick = onClick) {
         val gpu = stats.gpu
         if (gpu == null) {
             Placeholder(stringResource(R.string.not_available))
@@ -357,7 +365,7 @@ private fun GpuTile(stats: StatsMessage, history: StatsHistory, modifier: Modifi
 }
 
 @Composable
-private fun PowerTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
+private fun PowerTile(stats: StatsMessage, history: StatsHistory, onClick: (() -> Unit)?, modifier: Modifier) {
     val systemWatts = stats.power?.systemWatts
     val thermal = stats.thermal
     // macOS thermal pressure colors the chip temperature; nominal stays quiet.
@@ -366,7 +374,7 @@ private fun PowerTile(stats: StatsMessage, history: StatsHistory, modifier: Modi
         "serious", "critical" -> HotColor
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Tile(stringResource(R.string.tile_power), modifier) {
+    Tile(stringResource(R.string.tile_power), modifier, onClick = onClick) {
         ValueRow(systemWatts?.let(Format::watts) ?: "–", PowerColor) {
             Column {
                 thermal?.socCelsius?.let {
@@ -387,9 +395,9 @@ private fun PowerTile(stats: StatsMessage, history: StatsHistory, modifier: Modi
 }
 
 @Composable
-private fun MemoryTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
+private fun MemoryTile(stats: StatsMessage, history: StatsHistory, onClick: (() -> Unit)?, modifier: Modifier) {
     val memory = stats.memory
-    Tile(stringResource(R.string.tile_memory), modifier) {
+    Tile(stringResource(R.string.tile_memory), modifier, onClick = onClick) {
         ValueRow(Format.bytes(memory.usedBytes), MemoryColor) {
             Column {
                 Text(stringResource(R.string.memory_of, Format.bytes(memory.totalBytes)), style = MaterialTheme.typography.bodySmall,
@@ -403,9 +411,9 @@ private fun MemoryTile(stats: StatsMessage, history: StatsHistory, modifier: Mod
 }
 
 @Composable
-private fun NetworkTile(stats: StatsMessage, history: StatsHistory, modifier: Modifier) {
+private fun NetworkTile(stats: StatsMessage, history: StatsHistory, onClick: (() -> Unit)?, modifier: Modifier) {
     val network = stats.network
-    Tile(stringResource(R.string.tile_network), modifier) {
+    Tile(stringResource(R.string.tile_network), modifier, onClick = onClick) {
         val down = @Composable {
             Column {
                 Text(stringResource(R.string.network_down), style = MaterialTheme.typography.labelSmall, color = DownloadColor)

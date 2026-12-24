@@ -51,6 +51,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,13 +68,17 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import com.matguitarist.macdash.panel.data.ClaudeLimitWindow
+import com.matguitarist.macdash.panel.ui.AlertSettingsDialog
 import com.matguitarist.macdash.panel.ui.ClaudeAlertBanner
+import com.matguitarist.macdash.panel.ui.DetailScreen
+import com.matguitarist.macdash.panel.ui.MacAlertBanner
 import com.matguitarist.macdash.panel.ui.ControlsCallbacks
 import com.matguitarist.macdash.panel.ui.ControlsScreen
 import com.matguitarist.macdash.panel.ui.LimitHighColor
@@ -104,6 +112,16 @@ class MainActivity : ComponentActivity() {
                 PanelApp(viewModel)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onShown()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) viewModel.onHidden()
     }
 
     /** True from a touch that woke the resting screen until that finger lifts: the tap only wakes. */
@@ -152,13 +170,18 @@ private fun PanelApp(viewModel: PanelViewModel) {
     val chimeOn by viewModel.chimeOn.collectAsStateWithLifecycle()
     val doneTasks by viewModel.doneTasks.collectAsStateWithLifecycle()
     val resting by viewModel.resting.collectAsStateWithLifecycle()
+    val macAlerts by viewModel.macAlerts.collectAsStateWithLifecycle()
+    val alertsOff by viewModel.alertsOff.collectAsStateWithLifecycle()
+    val openDetail by viewModel.openDetail.collectAsStateWithLifecycle()
+    val details by viewModel.client.details.collectAsStateWithLifecycle()
+    var choosingAlerts by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
     }
-    // "Completed: <task>" with Undo, which reopens it in Thimble.
+    // "Completed: <task>" with Undo, which reopens it in Slipway.
     val completedText = stringResource(R.string.today_completed)
     val undoText = stringResource(R.string.today_undo)
     LaunchedEffect(Unit) {
@@ -212,8 +235,11 @@ private fun PanelApp(viewModel: PanelViewModel) {
                 PanelRules.visiblePages(stats)
             }
             val pagerState = rememberPagerState(pageCount = { pages.size })
-            backdropPan.value = if (pages.size <= 1) 0.5f else {
-                ((pagerState.currentPage + pagerState.currentPageOffsetFraction) / (pages.size - 1)).coerceIn(0f, 1f)
+            // Followed outside composition: read here, each frame of a swipe recomposed every page.
+            LaunchedEffect(pagerState, pages.size) {
+                snapshotFlow { pagerState.currentPage + pagerState.currentPageOffsetFraction }.collect { position ->
+                    backdropPan.value = if (pages.size <= 1) 0.5f else (position / (pages.size - 1)).coerceIn(0f, 1f)
+                }
             }
             val now = stats?.timestamp ?: System.currentTimeMillis()
             val claudeStatus = stats?.claude?.let { claude ->
@@ -241,6 +267,17 @@ private fun PanelApp(viewModel: PanelViewModel) {
 
             Box(contentModifier) {
                 Column(Modifier.fillMaxSize().offset(shiftX.dp, shiftY.dp)) {
+                    val metric = openDetail
+                    if (metric != null) {
+                        DetailScreen(
+                            metric = metric,
+                            details = details,
+                            now = now,
+                            onQuit = viewModel::quitProcess,
+                            onClose = viewModel::closeDetails,
+                        )
+                        return@Column
+                    }
                     HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth().weight(1f)) { index ->
                         when (pages.getOrElse(index) { PanelPage.Dashboard }) {
                             PanelPage.Dashboard -> DashboardScreen(
@@ -255,6 +292,7 @@ private fun PanelApp(viewModel: PanelViewModel) {
                                 onMediaPrevious = viewModel::mediaPrevious,
                                 onMediaNext = viewModel::mediaNext,
                                 onDisconnect = viewModel::disconnect,
+                                onOpenDetails = if (currentHello.isAtLeast(0, 8)) viewModel::openDetails else null,
                             )
                             PanelPage.Claude -> ClaudeScreen(
                                 claude = stats?.claude,
@@ -287,6 +325,7 @@ private fun PanelApp(viewModel: PanelViewModel) {
                                         onKeepAwake = viewModel::setKeepAwake,
                                         onLock = viewModel::lockScreen,
                                         onSleepDisplays = viewModel::sleepDisplays,
+                                        onAlertSettings = { choosingAlerts = true },
                                     )
                                 },
                             )
@@ -330,21 +369,35 @@ private fun PanelApp(viewModel: PanelViewModel) {
                 } + geminiAlerts.mapNotNull { id ->
                     geminiSessions.firstOrNull { it.id == id }?.let { Triple(it.id, it.title, it.project) }
                 }
-                alerted.firstOrNull()?.let { (id, title, project) ->
-                    ClaudeAlertBanner(
-                        title = title,
-                        project = project,
-                        others = alerted.size - 1,
-                        onOpen = { viewModel.focusSession(id) },
-                        onDismiss = { viewModel.dismissAlert(id) },
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp, start = 12.dp, end = 12.dp),
-                    )
+                Column(
+                    // At the bottom over a tile's details, whose Close button is at the top.
+                    Modifier.align(if (openDetail == null) Alignment.TopCenter else Alignment.BottomCenter)
+                        .padding(vertical = 8.dp, horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    alerted.firstOrNull()?.let { (id, title, project) ->
+                        ClaudeAlertBanner(
+                            title = title,
+                            project = project,
+                            others = alerted.size - 1,
+                            onOpen = { viewModel.focusSession(id) },
+                            onDismiss = { viewModel.dismissAlert(id) },
+                        )
+                    }
+                    macAlerts.firstOrNull()?.let { alert ->
+                        MacAlertBanner(alert, others = macAlerts.size - 1, onDismiss = { viewModel.dismissMacAlert(alert.id) })
+                    }
+                }
+                if (choosingAlerts) {
+                    AlertSettingsDialog(alertsOff, viewModel::setAlertOn) { choosingAlerts = false }
                 }
 
                 if (resting) {
                     RestScreen(
                         waitingClaude = claudeSessions.count { it.state == "waiting" },
                         waitingGemini = geminiSessions.count { it.state == "waiting" },
+                        alert = macAlerts.firstOrNull(),
                     )
                 }
             }
@@ -399,8 +452,16 @@ private fun PageStrip(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Long labels (French, with dots) scroll, so the color button always has its place.
+            Row(
+                Modifier.weight(1f, fill = false).clip(RoundedCornerShape(14.dp)).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             pages.forEachIndexed { index, page ->
                 val selected = index == current
+                val intoView = remember { BringIntoViewRequester() }
+                LaunchedEffect(selected) { if (selected) intoView.bringIntoView() }
                 val dotColor = when (statusFor(page)) {
                     PageDotStatus.Critical -> LimitHighColor
                     PageDotStatus.Attention -> WaitingColor
@@ -418,6 +479,7 @@ private fun PageStrip(
                 )
                 Row(
                     Modifier
+                        .bringIntoViewRequester(intoView)
                         .clip(RoundedCornerShape(14.dp))
                         .background(if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent)
                         .clickable { onSelect(index) }
@@ -436,6 +498,7 @@ private fun PageStrip(
                         maxLines = 1,
                     )
                 }
+            }
             }
             Box(
                 Modifier

@@ -51,6 +51,9 @@ object Format {
         if (value >= 10) String.format(locale, "%.0f W", value)
         else String.format(locale, "%.1f W", value)
 
+    /** "88.4", "88,4": a figure with no unit, such as macOS's energy impact. */
+    fun number(value: Double, locale: Locale = Locale.getDefault()): String = String.format(locale, "%.1f", value)
+
     /** "54 °C", with a no-break space. */
     fun celsius(value: Double, locale: Locale = Locale.getDefault()): String =
         String.format(locale, "%.0f%s°C", value, NBSP)

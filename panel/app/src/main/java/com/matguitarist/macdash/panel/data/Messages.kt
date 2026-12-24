@@ -22,7 +22,14 @@ data class HelloMessage(
     val hostName: String,
     val agentVersion: String,
     val actions: List<ActionInfo>,
-)
+) {
+    /** True when the agent is [major].[minor] or newer. */
+    fun isAtLeast(major: Int, minor: Int): Boolean {
+        val parts = agentVersion.split('.').map { it.toIntOrNull() ?: 0 }
+        val agentMajor = parts.getOrElse(0) { 0 }
+        return agentMajor > major || (agentMajor == major && parts.getOrElse(1) { 0 } >= minor)
+    }
+}
 
 @Serializable
 data class CpuStats(val total: Double, val cores: List<Double>)
@@ -197,14 +204,18 @@ data class GeminiModelUsage(
     val cacheReadTokens: Long = 0,
 )
 
-/** Added in agent 0.5.0: Thimble's Today and Inbox. */
+/** Added in agent 0.5.0: the owner's lists in Slipway (called Thimble before agent 0.8.0). */
 @Serializable
 data class TasksStats(
+    /** The tasks on Now. */
     val today: List<TaskItem> = emptyList(),
     val inbox: List<TaskItem> = emptyList(),
+    /** Tasks waiting for the owner's review; null from agents before 0.8.0. */
+    val review: List<TaskItem>? = null,
     val todayTotal: Int = 0,
     val inboxTotal: Int = 0,
-    /** Why the lists couldn't be read, in English ("Thimble isn't installed"…). */
+    val reviewTotal: Int = 0,
+    /** Why the lists couldn't be read, in English ("Slipway isn't installed"…). */
     val problem: String? = null,
 )
 
@@ -259,7 +270,35 @@ data class StatsMessage(
     val presence: PresenceStats? = null,
     val controls: ControlsStats? = null,
     val timeMachine: TimeMachineStats? = null,
+    /** Added in agent 0.8.0: what needs a look on the Mac right now. */
+    val alerts: List<MacAlert> = emptyList(),
 )
+
+@Serializable
+data class MacAlert(
+    /** Stable while it lasts: "heat", "disk:Macintosh HD"… */
+    val id: String,
+    /** "heat", "disk", "swap" or "backup". */
+    val kind: String,
+    val name: String? = null,
+    /** heat: °C; disk: percent free; swap: bytes added in 10 minutes. */
+    val value: Double? = null,
+)
+
+/** Added in agent 0.8.0: the last hour of one metric, and the processes that use it most. */
+@Serializable
+data class DetailsMessage(
+    val metric: String,
+    /** Unix time in milliseconds of each point, oldest first. */
+    val times: List<Long> = emptyList(),
+    /** One line, or two for network (down, then up). */
+    val series: List<List<Double>> = emptyList(),
+    /** Null when macOS doesn't split this metric by process. */
+    val processes: List<ProcessUsage>? = null,
+)
+
+@Serializable
+data class ProcessUsage(val id: Int, val name: String, val value: Double, val canQuit: Boolean = false)
 
 @Serializable
 data class ActionResultMessage(val id: String, val ok: Boolean, val message: String? = null)
@@ -272,6 +311,7 @@ sealed interface AgentMessage {
     data class Hello(val value: HelloMessage) : AgentMessage
     data class Stats(val value: StatsMessage) : AgentMessage
     data class ActionResult(val value: ActionResultMessage) : AgentMessage
+    data class Details(val value: DetailsMessage) : AgentMessage
     data class Error(val value: ErrorMessage) : AgentMessage
 }
 
@@ -287,6 +327,7 @@ object MessageCodec {
             "actionResult" -> AgentMessage.ActionResult(
                 json.decodeFromJsonElement(ActionResultMessage.serializer(), element)
             )
+            "details" -> AgentMessage.Details(json.decodeFromJsonElement(DetailsMessage.serializer(), element))
             "error" -> AgentMessage.Error(json.decodeFromJsonElement(ErrorMessage.serializer(), element))
             else -> null
         }
@@ -313,6 +354,22 @@ object MessageCodec {
     fun focusSession(sessionId: String): String = encode(buildJsonObject {
         put("type", "focusSession")
         put("id", sessionId)
+    })
+
+    /** Tells the Mac which phone this is (agent 0.8.0). */
+    fun panel(name: String): String = encode(buildJsonObject {
+        put("type", "panel")
+        put("name", name)
+    })
+
+    fun details(metric: String): String = encode(buildJsonObject {
+        put("type", "details")
+        put("name", metric)
+    })
+
+    fun quitProcess(processId: Int): String = encode(buildJsonObject {
+        put("type", "quitProcess")
+        put("id", processId.toString())
     })
 
     fun completeTask(taskId: String): String = encode(buildJsonObject {

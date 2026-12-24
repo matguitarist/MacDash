@@ -1,6 +1,8 @@
 package com.matguitarist.macdash.panel.ui
 
 import android.app.Application
+import android.os.Build
+import android.provider.Settings
 import android.content.Context
 import android.media.RingtoneManager
 import androidx.lifecycle.AndroidViewModel
@@ -8,7 +10,9 @@ import androidx.lifecycle.viewModelScope
 import com.matguitarist.macdash.panel.R
 import com.matguitarist.macdash.panel.data.ConnectionSettings
 import com.matguitarist.macdash.panel.data.ConnectionStatus
+import com.matguitarist.macdash.panel.data.MacAlert
 import com.matguitarist.macdash.panel.data.MessageCodec
+import com.matguitarist.macdash.panel.data.ProcessUsage
 import com.matguitarist.macdash.panel.data.TaskItem
 import kotlinx.coroutines.Job
 import com.matguitarist.macdash.panel.data.ConnectionTarget
@@ -53,7 +57,7 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
 
     private val settings = ConnectionSettings(application)
     val discovery = MacDiscovery(application)
-    val client = DashClient(viewModelScope)
+    val client = DashClient(viewModelScope, panelName = phoneName(application))
 
     private val _history = MutableStateFlow(StatsHistory())
     val history: StateFlow<StatsHistory> = _history.asStateFlow()
@@ -66,7 +70,9 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    val savedTarget: ConnectionTarget? get() = settings.load()
+    /** Read once: its pairing code comes out of the Keystore. */
+    var savedTarget: ConnectionTarget? = settings.load()
+        private set
 
     private val prefs = application.getSharedPreferences("panel", Context.MODE_PRIVATE)
 
@@ -85,6 +91,25 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _chimeOn = MutableStateFlow(prefs.getBoolean(KEY_CHIME, true))
     val chimeOn: StateFlow<Boolean> = _chimeOn.asStateFlow()
+
+    // Mac alerts --------------------------------------------------------------
+
+    private var lastAlertIds: Set<String>? = null
+    private var dismissedAlerts: Set<String> = emptySet()
+    private val _macAlerts = MutableStateFlow<List<MacAlert>>(emptyList())
+    val macAlerts: StateFlow<List<MacAlert>> = _macAlerts.asStateFlow()
+
+    private val _alertsOff = MutableStateFlow(
+        AlertKind.entries.filterNot { prefs.getBoolean(KEY_ALERT + it.wire, true) }.toSet(),
+    )
+    val alertsOff: StateFlow<Set<AlertKind>> = _alertsOff.asStateFlow()
+
+    // Details of one tile ----------------------------------------------------
+
+    private val _openDetail = MutableStateFlow<DetailMetric?>(null)
+    val openDetail: StateFlow<DetailMetric?> = _openDetail.asStateFlow()
+    private var detailJob: Job? = null
+    private var pauseJob: Job? = null
 
     // Today page ------------------------------------------------------------
 
@@ -119,6 +144,9 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
                     lastGeminiStates = null
                     _claudeAlerts.value = emptyList()
                     _geminiAlerts.value = emptyList()
+                    lastAlertIds = null
+                    dismissedAlerts = emptySet()
+                    _macAlerts.value = emptyList()
                     return@collect
                 }
                 var shouldChime = false
@@ -137,6 +165,13 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
                     if (fresh.isNotEmpty()) shouldChime = true
                     lastGeminiStates = gemini.sessions.associate { it.id to it.state }
                 }
+                val ids = stats.alerts.map { it.id }.toSet()
+                // A dismissed alert may come back once it has ended.
+                dismissedAlerts = dismissedAlerts intersect ids
+                val fresh = PanelRules.newAlerts(lastAlertIds, stats.alerts)
+                if (PanelRules.visibleAlerts(fresh, _alertsOff.value, dismissedAlerts).isNotEmpty()) shouldChime = true
+                lastAlertIds = ids
+                _macAlerts.value = PanelRules.visibleAlerts(stats.alerts, _alertsOff.value, dismissedAlerts)
                 if (shouldChime && _chimeOn.value) chime()
                 val memoryPercent = if (stats.memory.totalBytes > 0) {
                     stats.memory.usedBytes * 100f / stats.memory.totalBytes
@@ -183,18 +218,82 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         // Reconnect to the last Mac automatically (panel use = no taps after reboot).
-        settings.load()?.let { client.connect(it) }
+        savedTarget?.let { client.connect(it) }
+    }
+
+    /** The name people gave the phone, else its model. */
+    private fun phoneName(application: Application): String =
+        Settings.Global.getString(application.contentResolver, "device_name")?.takeIf { it.isNotBlank() } ?: Build.MODEL
+
+    /** The panel is in front again. */
+    fun onShown() {
+        pauseJob?.cancel()
+        lastTouch = System.currentTimeMillis()
+        offlineSince = null
+        client.resume()
+    }
+
+    /**
+     * Another app is in front or the screen is off: a few seconds later the Mac can stop working for
+     * a panel nobody sees. Android freezes a hidden app soon after anyway, connection and all.
+     */
+    fun onHidden() {
+        pauseJob?.cancel()
+        pauseJob = viewModelScope.launch {
+            delay(HIDDEN_GRACE_MS)
+            client.pause()
+        }
     }
 
     fun connect(target: ConnectionTarget) {
         settings.save(target)
+        savedTarget = target
         client.connect(target)
     }
 
     fun disconnect() {
         settings.clear()
+        savedTarget = null
+        closeDetails()
         client.disconnect()
     }
+
+    // Mac alerts ----------------------------------------------------------------
+
+    fun dismissMacAlert(id: String) {
+        dismissedAlerts = dismissedAlerts + id
+        _macAlerts.update { alerts -> alerts.filterNot { it.id == id } }
+    }
+
+    fun setAlertOn(kind: AlertKind, on: Boolean) {
+        _alertsOff.update { if (on) it - kind else it + kind }
+        prefs.edit().putBoolean(KEY_ALERT + kind.wire, on).apply()
+        client.stats.value?.let {
+            _macAlerts.value = PanelRules.visibleAlerts(it.alerts, _alertsOff.value, dismissedAlerts)
+        }
+    }
+
+    // Details -------------------------------------------------------------------
+
+    /** Asks for the metric now and every 3 s while its details are open. */
+    fun openDetails(metric: DetailMetric) {
+        closeDetails()
+        _openDetail.value = metric
+        detailJob = viewModelScope.launch {
+            while (true) {
+                if (!_resting.value) client.send(MessageCodec.details(metric.wire))
+                delay(3_000)
+            }
+        }
+    }
+
+    fun closeDetails() {
+        detailJob?.cancel()
+        _openDetail.value = null
+        client.clearDetails()
+    }
+
+    fun quitProcess(process: ProcessUsage) = sendOrComplain(MessageCodec.quitProcess(process.id))
 
     fun runAction(actionId: String) {
         if (!client.runAction(actionId)) {
@@ -310,6 +409,8 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val KEY_CHIME = "claudeChime"
+        private const val KEY_ALERT = "alert_"
+        private const val HIDDEN_GRACE_MS = 5_000L
     }
 
     override fun onCleared() {
@@ -331,8 +432,12 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
             "No terminal tab shows this session" -> R.string.agent_no_tab
             "That session is gone" -> R.string.agent_session_gone
             "That task is gone" -> R.string.agent_task_gone
-            "Thimble isn't installed" -> R.string.agent_no_thimble
-            "Thimble didn't answer" -> R.string.agent_thimble_silent
+            // Agents before 0.8.0 still say Thimble, Slipway's first name.
+            "Slipway isn't installed", "Thimble isn't installed" -> R.string.agent_no_slipway
+            "Slipway didn't answer", "Thimble didn't answer" -> R.string.agent_slipway_silent
+            "Slipway isn't open" -> R.string.agent_slipway_closed
+            "That process is gone" -> R.string.agent_process_gone
+            "This process can't be quit from here", "Couldn't quit it" -> R.string.agent_quit_failed
             "That sound output is gone" -> R.string.agent_output_gone
             "Couldn't change the sound output" -> R.string.agent_output_failed
             "This output sets its own volume" -> R.string.agent_fixed_volume

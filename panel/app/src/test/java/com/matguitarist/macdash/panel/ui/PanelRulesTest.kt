@@ -4,6 +4,7 @@ import com.matguitarist.macdash.panel.data.ClaudeLimitWindow
 import com.matguitarist.macdash.panel.data.ClaudeSession
 import com.matguitarist.macdash.panel.data.CpuStats
 import com.matguitarist.macdash.panel.data.GeminiStats
+import com.matguitarist.macdash.panel.data.MacAlert
 import com.matguitarist.macdash.panel.data.MemoryStats
 import com.matguitarist.macdash.panel.data.NetworkStats
 import com.matguitarist.macdash.panel.data.PresenceStats
@@ -69,12 +70,40 @@ class PanelRulesTest {
             network = NetworkStats(0, 0),
             claude = null,
             gemini = GeminiStats(),
-            tasks = TasksStats(problem = "Thimble isn't installed"),
+            tasks = TasksStats(problem = "Slipway isn't installed"),
         )
-        assertEquals(
-            listOf(PanelPage.Dashboard, PanelPage.Gemini, PanelPage.Controls),
-            PanelRules.visiblePages(base),
-        )
+        val withoutTasks = listOf(PanelPage.Dashboard, PanelPage.Gemini, PanelPage.Controls)
+        assertEquals(withoutTasks, PanelRules.visiblePages(base))
+        // An agent before 0.8.0 uses Slipway's first name.
+        assertEquals(withoutTasks, PanelRules.visiblePages(base.copy(tasks = TasksStats(problem = "Thimble isn't installed"))))
+        // Closed isn't missing: the page stays and says to open it.
+        assertTrue(PanelPage.Today in PanelRules.visiblePages(base.copy(tasks = TasksStats(problem = "Slipway isn't open"))))
+    }
+
+    @Test
+    fun alertsShowUnlessTurnedOffDismissedOrUnknown() {
+        val disk = MacAlert("disk:SSD", "disk", "SSD", 8.0)
+        val heat = MacAlert("heat", "heat", value = 97.0)
+        val future = MacAlert("fan", "fan")
+        val all = listOf(disk, heat, future)
+        assertEquals(listOf(disk, heat), PanelRules.visibleAlerts(all, emptySet(), emptySet()))
+        assertEquals(listOf(heat), PanelRules.visibleAlerts(all, setOf(AlertKind.Disk), emptySet()))
+        assertEquals(listOf(disk), PanelRules.visibleAlerts(all, emptySet(), setOf("heat")))
+    }
+
+    @Test
+    fun onlyAnAlertThatJustStartedChimes() {
+        val disk = MacAlert("disk:SSD", "disk")
+        assertTrue(PanelRules.newAlerts(null, listOf(disk)).isEmpty())
+        assertEquals(listOf(disk), PanelRules.newAlerts(emptySet(), listOf(disk)))
+        assertTrue(PanelRules.newAlerts(setOf("disk:SSD"), listOf(disk)).isEmpty())
+    }
+
+    @Test
+    fun graphBreaksWhereThePanelWasAway() {
+        assertEquals(emptyList<IntRange>(), PanelRules.graphRuns(emptyList()))
+        assertEquals(listOf(0..2), PanelRules.graphRuns(listOf(0, 10_000, 20_000)))
+        assertEquals(listOf(0..1, 2..2, 3..4), PanelRules.graphRuns(listOf(0, 10_000, 500_000, 900_000, 910_000)))
     }
 
     @Test

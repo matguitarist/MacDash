@@ -2,6 +2,7 @@ package com.matguitarist.macdash.panel.ui
 
 import com.matguitarist.macdash.panel.data.ClaudeLimitWindow
 import com.matguitarist.macdash.panel.data.ClaudeSession
+import com.matguitarist.macdash.panel.data.MacAlert
 import com.matguitarist.macdash.panel.data.PresenceStats
 import com.matguitarist.macdash.panel.data.StatsMessage
 
@@ -10,6 +11,15 @@ enum class PanelPage { Dashboard, Claude, Gemini, Today, Controls }
 
 /** Visual urgency for a page's status dot in the bottom strip. */
 enum class PageDotStatus { None, Working, Attention, Critical }
+
+/** What the Mac can warn about; each can be turned off on the phone. */
+enum class AlertKind(val wire: String) {
+    Heat("heat"), Disk("disk"), Swap("swap"), Backup("backup");
+
+    companion object {
+        fun of(alert: MacAlert): AlertKind? = entries.firstOrNull { it.wire == alert.kind }
+    }
+}
 
 /** When to chime, and when to rest the screen: plain functions, so tests can check them. */
 object PanelRules {
@@ -20,12 +30,23 @@ object PanelRules {
     /** A lost connection rests the screen after this long. */
     const val OFFLINE_GRACE_MS = 60_000L
 
-    /** Auto-hide Claude, Gemini, or Thimble when that tool isn't installed on the Mac. */
+    /** Agents before 0.8.0 still say Thimble, Slipway's first name. */
+    private val noTasksApp = setOf("Slipway isn't installed", "Thimble isn't installed")
+
+    /** The Mac's alerts this phone shows: a kind it knows, not turned off here, not dismissed. */
+    fun visibleAlerts(alerts: List<MacAlert>, off: Set<AlertKind>, dismissed: Set<String>): List<MacAlert> =
+        alerts.filter { alert -> AlertKind.of(alert).let { it != null && it !in off } && alert.id !in dismissed }
+
+    /** Alerts that weren't there a moment ago. With no previous stats (just connected), nothing chimes. */
+    fun newAlerts(previous: Set<String>?, alerts: List<MacAlert>): List<MacAlert> =
+        if (previous == null) emptyList() else alerts.filter { it.id !in previous }
+
+    /** Auto-hide Claude, Gemini, or Slipway when that tool isn't installed on the Mac. */
     fun visiblePages(stats: StatsMessage?): List<PanelPage> = buildList {
         add(PanelPage.Dashboard)
         if (stats == null || stats.claude != null) add(PanelPage.Claude)
         if (stats == null || stats.gemini != null) add(PanelPage.Gemini)
-        if (stats == null || (stats.tasks != null && stats.tasks.problem != "Thimble isn't installed")) {
+        if (stats == null || (stats.tasks != null && stats.tasks.problem !in noTasksApp)) {
             add(PanelPage.Today)
         }
         add(PanelPage.Controls)
@@ -83,6 +104,24 @@ object PanelRules {
         if (!connected) return offlineSinceMs != null && now - offlineSinceMs >= OFFLINE_GRACE_MS
         presence ?: return false
         return presence.screenLocked || presence.displaysAsleep || presence.idleSeconds >= IDLE_SECONDS
+    }
+
+    /**
+     * Stretches of a history with no gap longer than 30 s, as index ranges: the Mac only keeps
+     * points while a panel is connected, and a line drawn across a gap would invent values.
+     */
+    fun graphRuns(times: List<Long>): List<IntRange> {
+        if (times.isEmpty()) return emptyList()
+        val runs = mutableListOf<IntRange>()
+        var start = 0
+        for (index in 1 until times.size) {
+            if (times[index] - times[index - 1] > 30_000L) {
+                runs += start until index
+                start = index
+            }
+        }
+        runs += start..times.lastIndex
+        return runs
     }
 
     /** A small orbit, in dp, that moves still pixels a little every few minutes (OLED). */

@@ -88,11 +88,15 @@ fun Tile(
     modifier: Modifier = Modifier,
     /** Optional one-line status at the right end of the title row; must not add height. */
     trailing: (@Composable () -> Unit)? = null,
+    /** Opens the tile's details; null when it has none. */
+    onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val backdrop = LocalPanelBackdrop.current
     val shape = remember { ContinuousCornerShape(18.dp) }
-    Box(modifier = modifier.maskClip(shape)) {
+    val tap = if (onClick == null) Modifier
+        else Modifier.clickable(onClickLabel = stringResource(R.string.detail_open), onClick = onClick)
+    Box(modifier = modifier.maskClip(shape).then(tap)) {
         GlassPlatter(
             wallpaper = backdrop.image,
             wallpaperX = backdrop.pan,

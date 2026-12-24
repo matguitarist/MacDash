@@ -171,4 +171,35 @@ class MessageCodecTest {
         assertNull(PairingUri.parse("https://example.com"))
         assertNull(PairingUri.parse("macdash://pair?host=192.168.1.42&port=8766&token=K7QX4M&fp=short"))
     }
+
+    @Test
+    fun detailsDecodeWithAndWithoutProcesses() {
+        val cpu = MessageCodec.decode(
+            """{"type":"details","metric":"cpu","times":[1000,11000],"series":[[24.4,30]],
+               "processes":[{"id":3180,"name":"java","value":83.9,"canQuit":true}]}""",
+        ) as AgentMessage.Details
+        assertEquals(listOf(1000L, 11000L), cpu.value.times)
+        assertEquals(ProcessUsage(3180, "java", 83.9, true), cpu.value.processes?.single())
+        val network = MessageCodec.decode(
+            """{"type":"details","metric":"network","times":[1000],"series":[[1],[2]]}""",
+        ) as AgentMessage.Details
+        assertEquals(null, network.value.processes)
+        assertEquals(2, network.value.series.size)
+    }
+
+    @Test
+    fun newMessagesReadAsTheAgentExpects() {
+        assertEquals("""{"type":"panel","name":"Pixel 7 Pro"}""", MessageCodec.panel("Pixel 7 Pro"))
+        assertEquals("""{"type":"details","name":"gpu"}""", MessageCodec.details("gpu"))
+        assertEquals("""{"type":"quitProcess","id":"42"}""", MessageCodec.quitProcess(42))
+    }
+
+    @Test
+    fun agentVersionsCompareByNumber() {
+        fun hello(version: String) = HelloMessage(protocolVersion = 1, agentVersion = version, hostName = "Mac", actions = emptyList())
+        assertEquals(true, hello("0.8.0").isAtLeast(0, 8))
+        assertEquals(true, hello("0.10.0").isAtLeast(0, 8))
+        assertEquals(true, hello("1.0").isAtLeast(0, 8))
+        assertEquals(false, hello("0.7.0").isAtLeast(0, 8))
+    }
 }

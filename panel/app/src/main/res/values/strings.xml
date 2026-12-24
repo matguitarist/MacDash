@@ -115,23 +115,28 @@
     <string name="claude_chime_off">Chime when Claude needs you: off</string>
     <string name="claude_show_on_mac">Show on the Mac</string>
     <string name="alert_your_turn">Your turn: %1$s</string>
-    <string name="alert_others">+%1$d more</string>
+    <plurals name="alert_others">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
     <string name="alert_tap_to_open">Tap to open on the Mac</string>
     <string name="alert_dismiss">Dismiss</string>
     <string name="rest_claude_waiting">Claude · your turn (%1$d)</string>
 
-    <!-- Agent 0.5.0: Thimble page. Thimble's own words for its lists. -->
-    <string name="today_title">Thimble</string>
-    <string name="today_today">Today</string>
+    <!-- Slipway page (agent 0.5.0+, In Review from 0.8.0). Slipway's own words for its lists. -->
+    <string name="today_title">Slipway</string>
+    <string name="today_now">Now</string>
+    <string name="today_review">In Review</string>
+    <string name="today_review_empty">Nothing to review.</string>
     <string name="today_inbox">Inbox</string>
-    <string name="today_nothing">Nothing for today.</string>
+    <string name="today_nothing">Nothing on Now.</string>
     <string name="today_inbox_empty">The Inbox is empty.</string>
-    <string name="today_more">%1$d more in Thimble</string>
+    <string name="today_more">%1$d more in Slipway</string>
     <string name="today_complete">Complete %1$s</string>
     <string name="today_due">Due %1$s</string>
     <string name="today_completed">Completed: %1$s</string>
     <string name="today_undo">Undo</string>
-    <string name="today_needs_agent">Update the Mac agent to 0.5.0 to see Thimble here.</string>
+    <string name="today_needs_agent">Update the Mac agent to see Slipway here.</string>
 
     <!-- Agent 0.5.0: Controls page. -->
     <string name="controls_title">Controls</string>
@@ -155,9 +160,10 @@
     <!-- Agent 0.5.0 messages. -->
     <string name="agent_no_tab">Couldn\'t find this session\'s tab on the Mac.</string>
     <string name="agent_session_gone">That session is no longer active.</string>
-    <string name="agent_task_gone">That task changed in Thimble. Try again.</string>
-    <string name="agent_no_thimble">Thimble\'s command isn\'t installed on the Mac.</string>
-    <string name="agent_thimble_silent">Thimble didn\'t answer on the Mac.</string>
+    <string name="agent_task_gone">That task changed in Slipway. Try again.</string>
+    <string name="agent_no_slipway">Slipway\'s command isn\'t installed on the Mac.</string>
+    <string name="agent_slipway_silent">Slipway didn\'t answer on the Mac.</string>
+    <string name="agent_slipway_closed">Open Slipway on the Mac to see your tasks.</string>
     <string name="agent_output_gone">That sound output is no longer connected.</string>
     <string name="agent_output_failed">Couldn\'t change the sound output.</string>
     <string name="agent_fixed_volume">This output sets its own volume.</string>
@@ -167,5 +173,35 @@
     <string name="agent_microphone_failed">This microphone can\'t be muted.</string>
     <string name="agent_awake_failed">Couldn\'t keep the Mac awake.</string>
     <string name="agent_update_needed">Update the Mac agent to use this.</string>
+    <!-- Mac alerts (agent 0.8.0+). -->
+    <string name="alert_heat">The Mac is running hot</string>
+    <string name="alert_heat_at">The Mac is running hot: %1$s</string>
+    <string name="alert_disk">%1$s is almost full: %2$s free</string>
+    <string name="alert_swap">Memory is short: swap grew by %1$s</string>
+    <string name="alert_backup">The last Time Machine backup failed</string>
+    <string name="alerts_button">Mac alerts…</string>
+    <string name="alerts_title">Mac alerts</string>
+    <string name="alerts_heat">Running hot</string>
+    <string name="alerts_disk">Disk almost full</string>
+    <string name="alerts_swap">Memory short</string>
+    <string name="alerts_backup">Failed backup</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Details of a tile (agent 0.8.0+). -->
+    <string name="detail_open">Show details</string>
+    <string name="detail_close">Close</string>
+    <string name="detail_last_hour">Last hour</string>
+    <string name="detail_hour_ago">1 h ago</string>
+    <string name="detail_now">Now</string>
+    <string name="detail_filling">The graph fills in while the panel is connected.</string>
+    <string name="detail_processes">Top processes</string>
+    <string name="detail_energy">Energy impact</string>
+    <string name="quit_process">Quit %1$s</string>
+    <string name="quit_title">Quit %1$s?</string>
+    <string name="quit_text">Unsaved work in it could be lost.</string>
+    <string name="quit_confirm">Quit</string>
+    <string name="agent_process_gone">That process already ended.</string>
+    <string name="agent_quit_failed">The Mac couldn\'t quit it.</string>
     <string name="backdrop_picker">Background color</string>
 </resources>

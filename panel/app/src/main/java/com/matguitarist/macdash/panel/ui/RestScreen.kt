@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.matguitarist.macdash.panel.R
+import com.matguitarist.macdash.panel.data.MacAlert
 import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
@@ -52,7 +54,7 @@ private val RestTextColor = Color(0xFF5A5A5A)
  * minute, so no pixel stays lit in one spot. A tap anywhere wakes the panel.
  */
 @Composable
-fun RestScreen(waitingClaude: Int, waitingGemini: Int = 0, modifier: Modifier = Modifier) {
+fun RestScreen(waitingClaude: Int, waitingGemini: Int = 0, alert: MacAlert? = null, modifier: Modifier = Modifier) {
     var now by remember { mutableStateOf(Date()) }
     var bias by remember { mutableStateOf(0f to 0f) }
     LaunchedEffect(Unit) {
@@ -72,6 +74,10 @@ fun RestScreen(waitingClaude: Int, waitingGemini: Int = 0, modifier: Modifier = 
                 fontWeight = FontWeight.Light, color = RestTextColor)
             Text(DateFormat.getDateInstance(DateFormat.FULL).format(now), style = MaterialTheme.typography.titleMedium,
                 color = RestTextColor)
+            if (alert != null) {
+                Spacer(Modifier.size(12.dp))
+                Text(alertText(alert), style = MaterialTheme.typography.titleMedium, color = HotColor.copy(alpha = 0.55f))
+            }
             if (waitingClaude > 0) {
                 Spacer(Modifier.size(12.dp))
                 Text(stringResource(R.string.rest_claude_waiting, waitingClaude),
@@ -119,7 +125,7 @@ fun ClaudeAlertBanner(
                     Text(stringResource(R.string.alert_your_turn, title), color = WaitingColor,
                         style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val details = listOfNotNull(project,
-                        if (others > 0) stringResource(R.string.alert_others, others) else null,
+                        if (others > 0) pluralStringResource(R.plurals.alert_others, others, others) else null,
                         stringResource(R.string.alert_tap_to_open)).joinToString(" · ")
                     Text(details, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

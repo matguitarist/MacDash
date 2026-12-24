@@ -37,7 +37,19 @@ import java.util.Locale
 
 private val DeadlineColor = Color(0xFFEF9A9A)
 
-/** Third page: Thimble's Today and Inbox. Tap a circle to complete the task on the Mac. */
+/** One of the page's lists. [onComplete] is null for tasks the phone only shows. */
+private class TaskListContent(
+    val title: String,
+    val tasks: List<TaskItem>,
+    val more: Int,
+    val empty: String,
+    val onComplete: ((TaskItem) -> Unit)?,
+)
+
+/**
+ * The owner's lists in Slipway: Now, In Review and the Inbox. Tap a circle to complete the task on
+ * the Mac. Tasks in review are approved in Slipway, beside what the agent says it did.
+ */
 @Composable
 fun TodayScreen(
     tasks: TasksStats?,
@@ -52,21 +64,26 @@ fun TodayScreen(
             tasks == null -> Placeholder(stringResource(R.string.today_needs_agent))
             tasks.problem != null -> Placeholder(problemText(tasks.problem))
             else -> {
-                val today = tasks.today.filterNot { it.id in done }
-                val inbox = tasks.inbox.filterNot { it.id in done }
+                val lists = listOfNotNull(
+                    TaskListContent(stringResource(R.string.today_now), tasks.today.filterNot { it.id in done },
+                        tasks.todayTotal - tasks.today.size, stringResource(R.string.today_nothing), onComplete),
+                    tasks.review?.let {
+                        TaskListContent(stringResource(R.string.today_review), it, tasks.reviewTotal - it.size,
+                            stringResource(R.string.today_review_empty), onComplete = null)
+                    },
+                    TaskListContent(stringResource(R.string.today_inbox), tasks.inbox.filterNot { it.id in done },
+                        tasks.inboxTotal - tasks.inbox.size, stringResource(R.string.today_inbox_empty), onComplete),
+                )
+                // An empty list gives its room to the others, unless they're all empty.
+                val someFull = lists.any { it.tasks.isNotEmpty() }
+                fun share(list: TaskListContent) = if (someFull && list.tasks.isEmpty()) 0.5f else 1f
                 // Side by side in landscape; stacked in portrait.
                 if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TaskList(stringResource(R.string.today_today), today, tasks.todayTotal - tasks.today.size,
-                            stringResource(R.string.today_nothing), onComplete, Modifier.weight(1f).fillMaxHeight())
-                        TaskList(stringResource(R.string.today_inbox), inbox, tasks.inboxTotal - tasks.inbox.size,
-                            stringResource(R.string.today_inbox_empty), onComplete, Modifier.weight(1f).fillMaxHeight())
+                        lists.forEach { TaskList(it, Modifier.weight(share(it)).fillMaxHeight()) }
                     }
                 } else {
-                    TaskList(stringResource(R.string.today_today), today, tasks.todayTotal - tasks.today.size,
-                        stringResource(R.string.today_nothing), onComplete, Modifier.fillMaxWidth().weight(1f))
-                    TaskList(stringResource(R.string.today_inbox), inbox, tasks.inboxTotal - tasks.inbox.size,
-                        stringResource(R.string.today_inbox_empty), onComplete, Modifier.fillMaxWidth().weight(1f))
+                    lists.forEach { TaskList(it, Modifier.fillMaxWidth().weight(share(it))) }
                 }
             }
         }
@@ -74,20 +91,15 @@ fun TodayScreen(
 }
 
 @Composable
-private fun TaskList(
-    title: String,
-    tasks: List<TaskItem>,
-    more: Int,
-    empty: String,
-    onComplete: (TaskItem) -> Unit,
-    modifier: Modifier,
-) {
-    Tile(title + if (tasks.isEmpty()) "" else " · ${tasks.size + more.coerceAtLeast(0)}", modifier) {
+private fun TaskList(list: TaskListContent, modifier: Modifier) {
+    val tasks = list.tasks
+    val more = list.more
+    Tile(list.title + if (tasks.isEmpty()) "" else " · ${tasks.size + more.coerceAtLeast(0)}", modifier) {
         if (tasks.isEmpty()) {
-            Placeholder(empty)
+            Placeholder(list.empty)
         } else {
             LazyColumn {
-                items(tasks, key = { it.id }) { TaskRow(it, onComplete, Modifier.animateItem()) }
+                items(tasks, key = { it.id }) { TaskRow(it, list.onComplete, Modifier.animateItem()) }
                 if (more > 0) {
                     item {
                         Text(stringResource(R.string.today_more, more), style = MaterialTheme.typography.bodySmall,
@@ -100,17 +112,19 @@ private fun TaskList(
 }
 
 @Composable
-private fun TaskRow(task: TaskItem, onComplete: (TaskItem) -> Unit, modifier: Modifier) {
+private fun TaskRow(task: TaskItem, onComplete: ((TaskItem) -> Unit)?, modifier: Modifier) {
     val details = listOfNotNull(task.project, task.heading).joinToString(" · ")
     val deadline = task.deadline?.let { deadlineText(it) }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        // 48 dp target; TalkBack reads "Complete, <title>".
-        IconButton(onClick = { onComplete(task) }) {
-            Icon(Icons.Outlined.Circle, contentDescription = stringResource(R.string.today_complete, task.title),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (onComplete != null) {
+            // 48 dp target; TalkBack reads "Complete, <title>".
+            IconButton(onClick = { onComplete(task) }) {
+                Icon(Icons.Outlined.Circle, contentDescription = stringResource(R.string.today_complete, task.title),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(4.dp))
         }
-        Spacer(Modifier.width(4.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(vertical = if (onComplete == null) 6.dp else 0.dp)) {
             Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (details.isNotEmpty() || deadline != null) {
                 Row {

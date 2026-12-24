@@ -7,8 +7,8 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <!--
-        usesCleartextTraffic: v1 uses plain ws:// (fine over USB / adb reverse,
-        and the agent requires a pairing code on Wi-Fi). TLS comes later.
+        usesCleartextTraffic: USB (adb reverse) and typing the pairing code use plain ws://.
+        Scanning the Mac's QR code uses wss:// with its certificate pinned.
     -->
     <application
         android:allowBackup="false"
@@ -19,8 +19,11 @@
         android:theme="@style/Theme.MacDashPanel"
         android:usesCleartextTraffic="true">
 
+        <!-- singleTask: one window, so one connection. With the standard mode, each launch from
+             somewhere else (adb, a shortcut) stacked a window that kept its own connection and chime. -->
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -69,6 +70,7 @@ class ControlsCallbacks(
     val onKeepAwake: (Boolean) -> Unit,
     val onLock: () -> Unit,
     val onSleepDisplays: () -> Unit,
+    val onAlertSettings: () -> Unit,
 )
 
 /** Fourth page: sound output and volume, the microphone, and the Mac's power. */
@@ -220,6 +222,9 @@ private fun MacTile(controls: ControlsStats, callbacks: ControlsCallbacks, modif
             CommandButton(Icons.Filled.Bedtime, stringResource(R.string.controls_sleep_displays),
                 callbacks.onSleepDisplays, Modifier.weight(1f))
         }
+        Spacer(Modifier.height(8.dp))
+        CommandButton(Icons.Filled.Notifications, stringResource(R.string.alerts_button), callbacks.onAlertSettings,
+            Modifier.fillMaxWidth())
     }
 }
 

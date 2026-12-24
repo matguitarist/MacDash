@@ -16,8 +16,8 @@ android {
         minSdk = 24
         // Kept at 35 for now: newer targets enforce Android's local-network permission.
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.8.0"
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
@@ -65,6 +65,7 @@ android {
 dependencies {
     implementation("io.github.matguitarist.androidlib:glass:0.1.0")
     implementation("io.github.matguitarist.androidlib:qr:0.1.0")
+    implementation("io.github.matguitarist.androidlib:store:0.2.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
