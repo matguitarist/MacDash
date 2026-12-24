@@ -1,5 +1,40 @@
 # Fix log
 
+## 2026-12-24 Tasks page gone and Claude limits stuck since the rename to Slipway
+
+Symptom: the panel's tasks page disappeared, and Claude's plan limits stopped at their December 21 values.
+Cause: Thimble became Slipway. The agent still ran `thimble` (now a dangling link) and read `~/.claude/thimble/limits.json`, which nothing writes anymore. "Isn't installed" hides the page by design, so nothing looked broken.
+Fix: `SlipwayCLI` runs `slipway` with its new options, and the limits come from `~/.claude/slipway/limits.json`. A closed Slipway keeps the page and says to open it.
+Rule: When an app is renamed, search every other repo for its command, bundle id and folders. A page that hides itself when its source is missing hides that breakage too.
+
+## 2026-12-24 One phone held three connections and chimed three times
+
+Symptom: one Pixel had three connections to the agent, each with its own stats stream and chime.
+Cause: `MainActivity` had the standard launch mode. The app was first opened with `adb am start`, so each tap on its icon stacked another window, and each window's view model kept its own connection.
+Fix: `singleTask`, and the panel closes its connection 5 s after it leaves the screen.
+Rule: An app with one window and a connection is `singleTask`, and lets go of the connection in `onStop`.
+
+## 2026-12-24 A refused connection could leave the panel stuck
+
+Symptom (found by reading the code): a socket that failed at once could leave the panel on "Connecting" with no retry.
+Cause: callbacks were compared with `socket`, which is only set after `newWebSocket` returns, and OkHttp can call back before that.
+Fix: the listener is remembered before the socket is made, and callbacks compare listeners.
+Rule: Set what a callback checks before starting the work that calls it back.
+
+## 2026-12-24 A command with a lot of error output never ended
+
+Symptom (found by reading the code): an action whose command writes more than 64 KB to stderr hung.
+Cause: the pipe was read only after the process ended, and the process waited for room in the pipe.
+Fix: commands run through ProcessKit, which reads while they run. `ActionSafetyTests` covers 200 KB.
+Rule: Never wait for a process before draining its pipes; use ProcessKit.
+
+## 2026-12-24 A typo in actions.json could erase every button
+
+Symptom (found by reading the code): with an unreadable `actions.json`, moving a button on the phone replaced the file with the default buttons.
+Cause: a failed read fell back to the defaults, and the next save wrote them over the file.
+Fix: a failed read keeps the buttons in use, and the unreadable file is copied to `actions-unreadable.json` before anything replaces it.
+Rule: After a failed read, never write over the file without keeping a copy.
+
 ## 2026-12-11 Scanning a QR code crashed the release panel
 
 Symptom: tapping Scan QR on the Connect screen closed MacDash immediately (`NullPointerException: Attempt to invoke virtual method 'java.lang.Class java.lang.Object.getClass()' on a null object reference` in `zzny.<init>`). At launch, `ComponentDiscovery` logged `NoSuchMethodException: com.google.mlkit.common.internal.CommonComponentRegistrar.<init> []` and `VisionCommonRegistrar.<init> []`.

@@ -22,7 +22,7 @@ Details in [PROTOCOL.md](PROTOCOL.md).
 
 ```
 MacDash/
-├── agent/                      Swift package (macOS 14+)
+├── agent/                      Swift package (macOS 15+)
 │   └── Sources/MacDashAgent/
 │       ├── App/                menu bar UI, controller, pairing code
 │       ├── Server/             WebSocket server + Bonjour (Network.framework)
@@ -70,23 +70,29 @@ Then click the menu bar icon → **Grant Accessibility** (needed for key and med
 ```
 Then tap **Connect over USB** on the phone.
 
-**Wi-Fi:** the Mac shows up automatically under *Wi-Fi* (Bonjour). Tap it, type the **pairing code** from the menu bar, then tap **Connect over Wi-Fi**.
+**Encrypted Wi-Fi:** tap **Scan QR code** and point the phone at the code in the Mac's menu.
+
+**Wi-Fi by hand (not encrypted):** the Mac shows up automatically under *Wi-Fi* (Bonjour). Tap it, type the **pairing code** from the menu bar, then tap **Connect over Wi-Fi**.
 
 The phone remembers the last connection and reconnects on its own (cable unplugged, Mac asleep, agent restarted).
 
 ## Customizing buttons
 
-Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/actions.json`. Edit it, then **Reload Actions**; the phone updates immediately. Action kinds: `openApp`, `openURL`, `shortcut`, `keys`, `media`, `shell`. See [PROTOCOL.md](PROTOCOL.md#actions-file).
+Menu bar → **Edit Actions…** changes the buttons; the phone updates immediately. They are kept in `~/Library/Application Support/MacDash/actions.json`. Action kinds: `openApp`, `openURL`, `shortcut`, `keys`, `media`, `shell`. See [PROTOCOL.md](PROTOCOL.md#actions-file).
 
-## Status (v0.7)
+## Status (v0.8)
 
 **Built and checked (2026-12-01, 0.2.0):** the agent builds clean (`swift build`, `build-agent-app.sh`); the panel builds with no Kotlin warnings (JDK 21, `./gradlew :app:assembleDebug`). The agent was tested over the real protocol, over loopback and over the LAN with no token, a wrong token, and the right one. The panel was run on a Pixel 7 Pro over USB: live stats, Bonjour discovery, auto-reconnect, and action buttons (success flash) all work.
 
 **Features:**
+- Tile details (0.8.0): tap CPU, Memory, GPU, Power or Network for its last hour and the processes that use it most, with Quit
+- Mac alerts (0.8.0): chime and banner when the Mac runs hot, a disk is almost full, swap grows fast or a backup failed. Each can be turned off on the Controls page
+- Connected phones in the menu (0.8.0): name, USB or Wi-Fi, encrypted or not, since when
+- Lighter (0.8.0): one connection per phone, none while the panel is hidden, slower readings while the Mac is locked
 - Time Machine (0.7.0): "Backed up 2 h ago" in the Disks tile title, amber after a day, red when a backup failed, progress while one runs. The agent needs Full Disk Access for this (System Settings › Privacy & Security); without it the line is hidden
 - Layout (0.7.0): in landscape the header is one line (name and address) and disks sit in two columns, so every tile and button fits on a 6.7" phone; in portrait the buttons take only their rows
 - Claude alerts (0.5.0): the phone chimes and shows "Your turn" when a session hands the turn back; tap it, or a session on the Claude page, to bring its terminal tab forward on the Mac (Accessibility). The bell on the Claude page turns the chime off
-- Thimble page (0.5.0): Today and Inbox from Thimble; tap the circle to complete a task, with Undo
+- Slipway page (0.5.0): Now, In Review (0.8.0) and Inbox from Slipway; tap the circle to complete a task, with Undo
 - Controls page (0.5.0): sound output, volume and mute, microphone mute, keep the Mac awake, lock, sleep displays
 - Screen care (0.5.0): when the Mac is locked, idle 5 minutes, its displays asleep, or out of reach for a minute, the phone shows a dim clock that moves every minute; a tap wakes it. Pages shift by 2 dp every 3 minutes
 - Claude page (0.3.0): swipe left for Claude Code sessions on the Mac (working, or waiting on you) and today's tokens by model
@@ -102,19 +108,19 @@ Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/ac
 - Screen stays on, system bars hidden
 
 **Next ideas:**
-- [x] Claude alerts, Thimble page, Controls page, screen care (0.5.0)
+- [x] Claude alerts, tasks page, Controls page, screen care (0.5.0)
 - [ ] Now Playing for YouTube in the browser
-- [ ] TLS with a certificate pinned by QR code
+- [x] TLS with a certificate pinned by QR code
 - [ ] Ping / jitter tile (gateway, ISP, 1.1.1.1)
 - [ ] Unraid and Ollama tiles
 - [ ] Configurable layout from the phone
-- [ ] Tap a tile for details: 1-hour graph and top processes, with Quit
-- [ ] Threshold alerts (heat, disk almost full, swap, failed backup) with the chime
+- [x] Tap a tile for details: 1-hour graph and top processes, with Quit
+- [x] Threshold alerts (heat, disk almost full, swap, failed backup) with the chime
 - [ ] Bluetooth device batteries (keyboard, mouse, AirPods)
 - [ ] Next calendar event in the header
 - [ ] Focus and Do Not Disturb on the Controls page
 - [ ] Clipboard both ways
-- [ ] Connected phone shown in the menu bar menu
+- [x] Connected phone shown in the menu bar menu
 - [ ] Wake the Mac (Wake-on-LAN) from the dim clock
 - [ ] Album art in Now Playing
 - [ ] Night mode for the always-on clock
@@ -125,5 +131,5 @@ Menu bar → **Edit Actions…** opens `~/Library/Application Support/MacDash/ac
 ## Notes
 
 - **targetSdk is 35** on purpose. Newer targets enforce Android's local-network permission, which would need a runtime prompt before Wi-Fi works.
-- **Cleartext WebSocket** for now (`usesCleartextTraffic`). Fine over USB; on Wi-Fi the pairing code keeps strangers out but traffic isn't encrypted.
+- **Cleartext WebSocket** (`usesCleartextTraffic`) is for USB and for typing the pairing code. Scanning the QR code encrypts the traffic.
 - The agent only samples while a panel is connected, so it idles at ~0% CPU otherwise.
