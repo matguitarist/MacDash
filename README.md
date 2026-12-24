@@ -2,7 +2,7 @@
 
 Turn an old Android phone into a live stats and control panel for your Mac. Both sides are native: **Swift** menu bar agent on the Mac, **Kotlin/Compose** app on the phone. No Electron, no WebView, no cloud.
 
-> Working name. Inspired by [PhoneBox](https://github.com/ersinkoc/phonebox) (the panel idea) and [Vorssaint](https://github.com/vorssaint/vorssaint-utils) (which macOS APIs to read). No code is copied from either: Vorssaint is GPL-3.0, and copying it would make this project GPL too.
+> Inspired by [PhoneBox](https://github.com/ersinkoc/phonebox) (the panel idea) and [Vorssaint](https://github.com/vorssaint/vorssaint-utils) (which macOS APIs to read). No code is copied from either: Vorssaint is GPL-3.0, and copying it would make this project GPL too.
 
 ## How it works
 
@@ -22,9 +22,9 @@ Details in [PROTOCOL.md](PROTOCOL.md).
 
 ```
 MacDash/
-├── agent/                      Swift package (macOS 15+)
+├── agent/                      Swift package, the Mac app (macOS 15+)
 │   └── Sources/MacDashAgent/
-│       ├── App/                menu bar UI, controller, pairing code
+│       ├── App/                menu bar panel, Settings, menus, Help, self-test
 │       ├── Server/             WebSocket server + Bonjour (Network.framework)
 │       ├── Metrics/            CPU, memory, GPU, network, disk samplers
 │       ├── Actions/            actions.json store + runner (apps, URLs, keys, media, shell)
@@ -34,57 +34,57 @@ MacDash/
 │       ├── data/               WebSocket client, Bonjour discovery, settings, messages
 │       └── ui/                 dashboard, connect screen, widgets
 ├── scripts/
-│   ├── build-agent-app.sh      builds "MacDash Agent.app" (LSUIElement, ad-hoc signed)
+│   ├── build-agent-app.sh      builds build/MacDash.app; --install puts it in /Applications
 │   └── usb-connect.sh          adb reverse tcp:8765
+├── tools/                      self-test, snapshots, French check, release
+├── release-notes/              one file per version, shown by What's New
 └── PROTOCOL.md
 ```
 
-## Quick start
+## Install
 
-### 1. Mac agent
+Both files are in the [latest release](https://github.com/matguitarist/MacDash/releases/latest).
+
+1. **Mac** (macOS 15 or later): open `MacDash.dmg` and drag MacDash to Applications. A gauge appears in the menu bar. MacDash updates itself from then on.
+2. **Phone** (Android 7 or later): download `MacDash-Panel-….apk` on the phone and open it. Android asks to allow the browser to install apps. The phone app doesn't update itself: install the new APK over the old one.
+
+### Connect
+
+- **Wi-Fi, encrypted:** in MacDash on the Mac, open **Settings › Phone**. On the phone, tap **Scan QR code** and point it at the code.
+- **Wi-Fi by hand, not encrypted:** pick the Mac in the phone's list and type the **pairing code**.
+- **USB:** turn on USB debugging, plug the phone in, run `adb reverse tcp:8765 tcp:8765` (`brew install android-platform-tools`), then tap **Connect over USB**. No code needed.
+
+The phone remembers the last connection and reconnects on its own (cable unplugged, Mac asleep, app restarted).
+
+**Permissions** are optional, and listed in Settings › Permissions: Accessibility for buttons that press keys, Full Disk Access to read when Time Machine last backed up.
+
+## Privacy
+
+Everything goes straight from the Mac to your phone: no account, no server, no analytics. Prompts and replies from Claude and Gemini never leave the Mac. The Mac app contacts GitHub once a day to look for an update; turn that off in Settings › Updates.
+
+## Build it yourself
 
 ```bash
-cd agent
-swift run            # quick test; a gauge icon appears in the menu bar
+./scripts/build-agent-app.sh --install    # the Mac app, into /Applications (Xcode 26)
+tools/selftest.sh                         # then tools/snap.sh for pictures of every window
 ```
 
-For real use, build the app bundle so permissions attach to MacDash instead of your terminal:
+The panel builds against [AndroidLib](https://github.com/matguitarist/AndroidLib), expected at `../../android/libraries/AndroidLib` from this folder (`panel/settings.gradle.kts`). With JDK 21: `cd panel && ./gradlew :app:assembleDebug`.
 
-```bash
-./scripts/build-agent-app.sh
-open "build/MacDash Agent.app"
-```
+### Releasing
 
-Then click the menu bar icon → **Grant Accessibility** (needed for key and media actions).
-
-### 2. Phone panel
-
-1. Open `panel/` in Android Studio and let Gradle sync
-2. Enable USB debugging on the phone, plug it in, press **Run**
-
-### 3. Connect
-
-**USB (recommended):**
-```bash
-./scripts/usb-connect.sh     # needs adb: brew install android-platform-tools
-```
-Then tap **Connect over USB** on the phone.
-
-**Encrypted Wi-Fi:** tap **Scan QR code** and point the phone at the code in the Mac's menu.
-
-**Wi-Fi by hand (not encrypted):** the Mac shows up automatically under *Wi-Fi* (Bonjour). Tap it, type the **pairing code** from the menu bar, then tap **Connect over Wi-Fi**.
-
-The phone remembers the last connection and reconnects on its own (cable unplugged, Mac asleep, agent restarted).
+`tools/release.sh X.Y.Z` signs, notarizes and publishes the Mac app with its update feed. Then build the signed panel and add it: `gh release upload vX.Y.Z MacDash-Panel-X.Y.Z.apk`.
 
 ## Customizing buttons
 
-Menu bar → **Edit Actions…** changes the buttons; the phone updates immediately. They are kept in `~/Library/Application Support/MacDash/actions.json`. Action kinds: `openApp`, `openURL`, `shortcut`, `keys`, `media`, `shell`. See [PROTOCOL.md](PROTOCOL.md#actions-file).
+Menu bar icon → **Edit Actions…** changes the buttons; the phone updates immediately. They are kept in `~/Library/Application Support/MacDash/actions.json`. Action kinds: `openApp`, `openURL`, `shortcut`, `keys`, `media`, `shell`. See [PROTOCOL.md](PROTOCOL.md#actions-file).
 
-## Status (v0.8)
+## Status (v0.9)
 
 **Built and checked (2026-12-01, 0.2.0):** the agent builds clean (`swift build`, `build-agent-app.sh`); the panel builds with no Kotlin warnings (JDK 21, `./gradlew :app:assembleDebug`). The agent was tested over the real protocol, over loopback and over the LAN with no token, a wrong token, and the right one. The panel was run on a Pixel 7 Pro over USB: live stats, Bonjour discovery, auto-reconnect, and action buttons (success flash) all work.
 
 **Features:**
+- A real Mac app (0.9.0): Settings, Help, menus, What's New, and automatic updates
 - Tile details (0.8.0): tap CPU, Memory, GPU, Power or Network for its last hour and the processes that use it most, with Quit
 - Mac alerts (0.8.0): chime and banner when the Mac runs hot, a disk is almost full, swap grows fast or a backup failed. Each can be turned off on the Controls page
 - Connected phones in the menu (0.8.0): name, USB or Wi-Fi, encrypted or not, since when
@@ -133,3 +133,7 @@ Menu bar → **Edit Actions…** changes the buttons; the phone updates immediat
 - **targetSdk is 35** on purpose. Newer targets enforce Android's local-network permission, which would need a runtime prompt before Wi-Fi works.
 - **Cleartext WebSocket** (`usesCleartextTraffic`) is for USB and for typing the pairing code. Scanning the QR code encrypts the traffic.
 - The agent only samples while a panel is connected, so it idles at ~0% CPU otherwise.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  mac:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Swift version
+        run: swift --version
+      - name: Unit tests
+        run: swift test --package-path agent
+      - name: Build the app
+        run: SIGN_IDENTITY=- scripts/build-agent-app.sh
+      - name: French is complete
+        run: tools/l10n-check.sh
+
+  phone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: multiplatform/MacDash
+      # The panel builds against AndroidLib from the folder beside it (settings.gradle.kts).
+      - uses: actions/checkout@v5
+        with:
+          repository: matguitarist/AndroidLib
+          path: android/libraries/AndroidLib
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Unit tests and build
+        working-directory: multiplatform/MacDash/panel
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug

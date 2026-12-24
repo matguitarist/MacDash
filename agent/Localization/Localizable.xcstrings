@@ -41,16 +41,6 @@
         }
       }
     },
-    "Allow MacDash Agent in System Settings › Login Items.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autorisez MacDash Agent dans Réglages Système › Ouverture et extensions."
-          }
-        }
-      }
-    },
     "Any link, including app links such as obsidian://.": {
       "localizations": {
         "fr": {
@@ -67,16 +57,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "App"
-          }
-        }
-      }
-    },
-    "Available in MacDash Agent.app (scripts/build-agent-app.sh).": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disponible dans MacDash Agent.app (scripts/build-agent-app.sh)."
           }
         }
       }
@@ -127,16 +107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Commande"
-          }
-        }
-      }
-    },
-    "Connected panels": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Panneaux connectés"
           }
         }
       }
@@ -691,16 +661,6 @@
         }
       }
     },
-    "Start MacDash Agent when you log in, so the panel reconnects after a restart.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lancer MacDash Agent à l’ouverture de session, pour que le panneau se reconnecte après un redémarrage."
-          }
-        }
-      }
-    },
     "Tap": {
       "localizations": {
         "fr": {
@@ -731,16 +691,6 @@
         }
       }
     },
-    "The app the panel's Terminal button opens. Only terminals installed on this Mac are listed.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’app qu’ouvre le bouton Terminal du panneau. Seuls les terminaux installés sur ce Mac sont proposés."
-          }
-        }
-      }
-    },
     "Title": {
       "localizations": {
         "fr": {
@@ -757,16 +707,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Essayez le bouton ici, comme le téléphone le lance"
-          }
-        }
-      }
-    },
-    "USB (adb reverse) doesn't need a code.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun code en USB (adb reverse)."
           }
         }
       }
@@ -897,6 +837,796 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wi-Fi chiffré, depuis %@"
+          }
+        }
+      }
+    },
+    "Getting Started": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour commencer"
+          }
+        }
+      }
+    },
+    "MacDash turns an Android phone into a panel for this Mac: live figures, buttons, alerts, and your Claude, Gemini and Slipway activity.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacDash fait d’un téléphone Android un panneau pour ce Mac : mesures en direct, boutons, alertes et votre activité Claude, Gemini et Slipway."
+          }
+        }
+      }
+    },
+    "Install the MacDash app on the phone: choose **Phone › Get the Phone App** and download the APK. It needs Android 7 or later.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installez l’app MacDash sur le téléphone : choisissez **Téléphone › Obtenir l’app du téléphone** et téléchargez l’APK. Il faut Android 7 ou plus récent."
+          }
+        }
+      }
+    },
+    "Connect it by QR code or by USB. See **Connecting a Phone**.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-le par code QR ou par USB. Voyez **Connecter un téléphone**."
+          }
+        }
+      }
+    },
+    "Leave the phone on its charger beside the Mac. It reconnects on its own.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laissez le téléphone sur son chargeur, à côté du Mac. Il se reconnecte tout seul."
+          }
+        }
+      }
+    },
+    "MacDash stays in the menu bar. Its Dock icon and menus only appear while one of its windows is open.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacDash reste dans la barre des menus. Son icône du Dock et ses menus n’apparaissent que lorsqu’une de ses fenêtres est ouverte."
+          }
+        }
+      }
+    },
+    "Connecting a Phone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter un téléphone"
+          }
+        }
+      }
+    },
+    "Wi-Fi, encrypted": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi chiffré"
+          }
+        }
+      }
+    },
+    "In MacDash on the phone, tap **Scan QR code** and point it at the code in **Settings › Phone**. The phone then only trusts this Mac.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans MacDash sur le téléphone, touchez **Scanner le code QR** et visez le code dans **Réglages › Téléphone**. Le téléphone ne fait ensuite confiance qu’à ce Mac."
+          }
+        }
+      }
+    },
+    "Wi-Fi, with the code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi, avec le code"
+          }
+        }
+      }
+    },
+    "You can also pick the Mac in the phone’s list and type the pairing code. This connection isn’t encrypted, so keep it for a network you trust.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez aussi choisir le Mac dans la liste du téléphone et saisir le code de jumelage. Cette connexion n’est pas chiffrée : gardez-la pour un réseau de confiance."
+          }
+        }
+      }
+    },
+    "USB": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB"
+          }
+        }
+      }
+    },
+    "Turn on USB debugging on the phone, plug it in, and run the command shown in **Settings › Phone** (it needs adb). Then tap **Connect over USB**. No code is needed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez le débogage USB sur le téléphone, branchez-le et lancez la commande affichée dans **Réglages › Téléphone** (il faut adb). Touchez ensuite **Connecter en USB**. Aucun code n’est nécessaire."
+          }
+        }
+      }
+    },
+    "If the phone doesn’t connect": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si le téléphone ne se connecte pas"
+          }
+        }
+      }
+    },
+    "Both must be on the same Wi-Fi network.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les deux doivent être sur le même réseau Wi-Fi."
+          }
+        }
+      }
+    },
+    "Allow MacDash in **System Settings › Privacy & Security › Local Network**.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez MacDash dans **Réglages Système › Confidentialité et sécurité › Réseau local**."
+          }
+        }
+      }
+    },
+    "The Mac’s address may have changed: scan the QR code again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’adresse du Mac a peut-être changé : scannez de nouveau le code QR."
+          }
+        }
+      }
+    },
+    "What the Phone Shows": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que montre le téléphone"
+          }
+        }
+      }
+    },
+    "**Dashboard**: processor, graphics, power, memory, network, disks, and your buttons. Tap a tile for its last hour. For the processor, memory and power you also see what uses the most, and can quit it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Tableau de bord** : processeur, graphismes, puissance, mémoire, réseau, disques et vos boutons. Touchez une tuile pour voir sa dernière heure. Pour le processeur, la mémoire et la puissance, vous voyez aussi ce qui consomme le plus, et pouvez le quitter."
+          }
+        }
+      }
+    },
+    "**Claude** and **Gemini**: sessions on this Mac, plan limits, and today’s tokens. The phone chimes when a session waits for you. Tap it to bring its terminal tab forward.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Claude** et **Gemini** : les sessions sur ce Mac, les limites du forfait et les jetons du jour. Le téléphone sonne quand une session vous attend. Touchez-la pour afficher son onglet de terminal."
+          }
+        }
+      }
+    },
+    "**Slipway**: your tasks, when the Slipway app is on this Mac.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Slipway** : vos tâches, quand l’app Slipway est sur ce Mac."
+          }
+        }
+      }
+    },
+    "**Controls**: sound, microphone, keep awake, lock, and which alerts to show.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Commandes** : son, micro, garder éveillé, verrouiller, et le choix des alertes."
+          }
+        }
+      }
+    },
+    "When you leave the Mac, the phone rests on a dim clock. Tap it to wake the panel.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand vous quittez le Mac, le téléphone affiche une horloge atténuée. Touchez-la pour réveiller le panneau."
+          }
+        }
+      }
+    },
+    "Alerts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alertes"
+          }
+        }
+      }
+    },
+    "The phone chimes and shows a banner when something on the Mac needs a look:": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le téléphone sonne et affiche un bandeau quand quelque chose demande votre attention sur le Mac :"
+          }
+        }
+      }
+    },
+    "the Mac is running hot": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le Mac chauffe"
+          }
+        }
+      }
+    },
+    "a disk has less than 10% free": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "un disque a moins de 10 % d’espace libre"
+          }
+        }
+      }
+    },
+    "swap grew by 2 GB in 10 minutes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le swap a grossi de 2 Go en 10 minutes"
+          }
+        }
+      }
+    },
+    "the last Time Machine backup failed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la dernière sauvegarde Time Machine a échoué"
+          }
+        }
+      }
+    },
+    "Turn each kind on or off on the phone: **Controls › Mac alerts**.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez ou désactivez chaque type sur le téléphone : **Commandes › Alertes du Mac**."
+          }
+        }
+      }
+    },
+    "Your Buttons": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos boutons"
+          }
+        }
+      }
+    },
+    "Choose **Phone › Edit Actions** to add, change or reorder the buttons. A button can open an app or a link, run a shortcut or a command, press keys, or open your terminal.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez **Téléphone › Modifier les actions** pour ajouter, modifier ou réordonner les boutons. Un bouton peut ouvrir une app ou un lien, lancer un raccourci ou une commande, appuyer sur des touches ou ouvrir votre terminal."
+          }
+        }
+      }
+    },
+    "On the phone, hold a button and drag it to move it. The phone can move buttons, but never add or change one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur le téléphone, maintenez un bouton et glissez-le pour le déplacer. Le téléphone peut déplacer les boutons, mais jamais en ajouter ni en modifier."
+          }
+        }
+      }
+    },
+    "Permissions and Privacy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisations et confidentialité"
+          }
+        }
+      }
+    },
+    "**Accessibility** lets buttons press keys, and brings a session’s terminal tab forward.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Accessibilité** permet aux boutons d’appuyer sur des touches et d’afficher l’onglet de terminal d’une session."
+          }
+        }
+      }
+    },
+    "**Full Disk Access** is only used to read when Time Machine last backed up.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Accès complet au disque** sert seulement à lire la date de la dernière sauvegarde Time Machine."
+          }
+        }
+      }
+    },
+    "**Music and Spotify** are asked what is playing, while a phone is connected.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Musique et Spotify** indiquent ce qui joue, quand un téléphone est connecté."
+          }
+        }
+      }
+    },
+    "Everything goes straight from this Mac to your phone. There is no account and no server. Prompts and replies from Claude and Gemini never leave the Mac.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout va directement de ce Mac à votre téléphone. Il n’y a ni compte ni serveur. Vos échanges avec Claude et Gemini ne quittent jamais le Mac."
+          }
+        }
+      }
+    },
+    "Keyboard Shortcuts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourcis clavier"
+          }
+        }
+      }
+    },
+    "Edit Actions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier les actions"
+          }
+        }
+      }
+    },
+    "Show Pairing Code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le code de jumelage"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages"
+          }
+        }
+      }
+    },
+    "MacDash Help": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aide de MacDash"
+          }
+        }
+      }
+    },
+    "They work while a MacDash window is open.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ils fonctionnent lorsqu’une fenêtre de MacDash est ouverte."
+          }
+        }
+      }
+    },
+    "What’s New": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveautés"
+          }
+        }
+      }
+    },
+    "Your Mac, on the old Android phone beside it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre Mac, sur le vieux téléphone Android posé à côté."
+          }
+        }
+      }
+    },
+    "Releases": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versions"
+          }
+        }
+      }
+    },
+    "Phone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléphone"
+          }
+        }
+      }
+    },
+    "Show Pairing Code…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le code de jumelage…"
+          }
+        }
+      }
+    },
+    "Copy Pairing Code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier le code de jumelage"
+          }
+        }
+      }
+    },
+    "Get the Phone App": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtenir l’app du téléphone"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Général"
+          }
+        }
+      }
+    },
+    "Permissions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisations"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparence"
+          }
+        }
+      }
+    },
+    "Updates": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mises à jour"
+          }
+        }
+      }
+    },
+    "The phone reconnects on its own after a restart.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le téléphone se reconnecte tout seul après un redémarrage."
+          }
+        }
+      }
+    },
+    "Only terminals installed on this Mac are listed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seuls les terminaux installés sur ce Mac sont proposés."
+          }
+        }
+      }
+    },
+    "In MacDash on the phone, tap **Scan QR code**. The connection is encrypted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans MacDash sur le téléphone, touchez **Scanner le code QR**. La connexion est chiffrée."
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier"
+          }
+        }
+      }
+    },
+    "Pairing code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code de jumelage"
+          }
+        }
+      }
+    },
+    "Typing the code instead of scanning also works, but that connection isn’t encrypted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisir le code au lieu de le scanner fonctionne aussi, mais cette connexion n’est pas chiffrée."
+          }
+        }
+      }
+    },
+    "Connect over Wi-Fi": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion Wi-Fi"
+          }
+        }
+      }
+    },
+    "Connect over USB": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion USB"
+          }
+        }
+      }
+    },
+    "Run this in a terminal with the phone plugged in, then tap Connect over USB on the phone. It needs no code.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancez ceci dans un terminal, téléphone branché, puis touchez Connecter en USB sur le téléphone. Aucun code n’est nécessaire."
+          }
+        }
+      }
+    },
+    "No phone is connected.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun téléphone n’est connecté."
+          }
+        }
+      }
+    },
+    "Connected Phones": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléphones connectés"
+          }
+        }
+      }
+    },
+    "Accessibility": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibilité"
+          }
+        }
+      }
+    },
+    "Full Disk Access": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accès complet au disque"
+          }
+        }
+      }
+    },
+    "Lets the phone’s buttons press keys and media keys, and bring a Claude session’s terminal tab forward.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permet aux boutons du téléphone d’appuyer sur des touches et de contrôler la lecture, et d’afficher l’onglet de terminal d’une session Claude."
+          }
+        }
+      }
+    },
+    "Only used to read when Time Machine last backed up. Without it, the phone hides that line.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sert seulement à lire la date de la dernière sauvegarde Time Machine. Sans lui, le téléphone masque cette ligne."
+          }
+        }
+      }
+    },
+    "macOS may ask to reopen MacDash after you turn one on.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS peut demander de rouvrir MacDash après une autorisation."
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisé"
+          }
+        }
+      }
+    },
+    "Open System Settings…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Réglages Système…"
+          }
+        }
+      }
+    },
+    "Pairing QR code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code QR de jumelage"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages…"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus"
+          }
+        }
+      }
+    },
+    "About MacDash": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos de MacDash"
+          }
+        }
+      }
+    },
+    "Available once MacDash is installed as an app.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disponible une fois MacDash installé comme app."
+          }
+        }
+      }
+    },
+    "Allow MacDash in System Settings › Login Items.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez MacDash dans Réglages Système › Ouverture et extensions."
           }
         }
       }

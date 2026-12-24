@@ -24,7 +24,10 @@ final class AgentController: ObservableObject {
     @Published private(set) var loginNeedsApproval = false
     @Published private(set) var installedTerminals: [TerminalApp] = TerminalApps.installed
     @Published private(set) var terminal: TerminalApp = TerminalApps.preferred
-    let pairingToken = PairingToken.loadOrCreate()
+    /// nil when Time Machine was never set up: there's nothing to read, so nothing to allow.
+    @Published private(set) var fullDiskAccess: Bool? = TimeMachineSampler.canReadPreferences()
+    @Published var settingsTab = SettingsTab.general
+    let pairingToken = AgentEnvironment.isTestRun ? "K7QX4M" : PairingToken.loadOrCreate()
     let port = AgentEnvironment.port
     let tlsPort = AgentEnvironment.tlsPort
     let tlsIdentity = TLSIdentity.loadOrCreate()
@@ -72,6 +75,15 @@ final class AgentController: ObservableObject {
     func start() {
         actionsError = actionStore.reload()
         actions = actionStore.actions
+        guard !AgentEnvironment.isTestRun else {
+            // Snapshots: sample phones, and no server.
+            isListening = true
+            clients = [
+                ClientSummary(id: ObjectIdentifier(self), label: "Pixel 7 Pro", link: .encryptedWiFi, since: .now),
+                ClientSummary(id: ObjectIdentifier(actionStore), label: "Galaxy S9", link: .usb, since: .now),
+            ]
+            return
+        }
         server.start()
     }
 
@@ -134,8 +146,30 @@ final class AgentController: ObservableObject {
         accessibilityGranted = AXIsProcessTrustedWithOptions(options)
     }
 
-    func refreshAccessibilityStatus() {
+    /// What can change outside the app, read again when Settings or the menu bar panel shows.
+    func refreshStatus() {
         accessibilityGranted = AXIsProcessTrusted()
+        fullDiskAccess = TimeMachineSampler.canReadPreferences()
+        refreshLoginItemStatus()
+        refreshTerminals()
+        refreshPairingQR()
+    }
+
+    func openPrivacySettings(_ pane: String) {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    // MARK: - Copying
+
+    var usbCommand: String { "adb reverse tcp:\(port) tcp:\(port)" }
+
+    func copyPairingCode() { copy(pairingToken) }
+    func copyUSBCommand() { copy(usbCommand) }
+
+    private func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
     }
 
     // MARK: - Terminal
@@ -147,7 +181,7 @@ final class AgentController: ObservableObject {
 
     func refreshPairingQR() {
         guard let fingerprint = tlsIdentity?.fingerprint,
-              let host = NetworkSampler().sample().localAddress else {
+              let host = AgentEnvironment.isTestRun ? "192.168.1.20" : NetworkSampler().sample().localAddress else {
             pairingQR = nil
             return
         }
@@ -183,9 +217,9 @@ final class AgentController: ObservableObject {
         opensAtLogin = status == .enabled
         loginNeedsApproval = canOpenAtLogin && status == .requiresApproval
         if !canOpenAtLogin {
-            loginItemNote = String(localized: "Available in MacDash Agent.app (scripts/build-agent-app.sh).")
+            loginItemNote = String(localized: "Available once MacDash is installed as an app.")
         } else if status == .requiresApproval {
-            loginItemNote = String(localized: "Allow MacDash Agent in System Settings › Login Items.")
+            loginItemNote = String(localized: "Allow MacDash in System Settings › Login Items.")
         } else if status == .enabled || status == .notRegistered {
             loginItemNote = nil
         }
@@ -204,7 +238,7 @@ final class AgentController: ObservableObject {
 /// Short code the phone must send when connecting over Wi-Fi.
 /// Stored in UserDefaults so it survives restarts.
 enum PairingToken {
-    private static let defaultsKey = "pairingToken"
+    static let defaultsKey = "pairingToken"
     // No 0/O or 1/I so it's easy to type on the phone.
     private static let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
 

@@ -27,7 +27,8 @@ nonisolated struct ClientSummary: Identifiable, Equatable, Sendable {
 
 nonisolated final class DashServer: @unchecked Sendable {
     static let bonjourType = "_macdash._tcp"
-    static let agentVersion = "0.8.0"
+    /// The app's version; the number here only serves `swift run` and tests.
+    static let agentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.9.0"
     /// How long to wait before listening again after a failure (another copy held the port…).
     private static let listenRetryDelay: TimeInterval = 5
     /// Messages a slow phone may have waiting before it's skipped, and how long before it's dropped.

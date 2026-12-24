@@ -46,7 +46,7 @@
 
     <!-- Connect screen. -->
     <string name="connect_usb_title">USB</string>
-    <string name="connect_usb_hint">Branchez le téléphone et lancez scripts/usb-connect.sh sur le Mac (adb reverse). Aucun code de jumelage requis.</string>
+    <string name="connect_usb_hint">Branchez le téléphone et lancez la commande affichée sur le Mac dans MacDash › Réglages › Téléphone. Aucun code de jumelage nécessaire.</string>
     <string name="connect_usb">Connecter en USB</string>
     <string name="connect_wifi_title">Wi-Fi</string>
     <string name="connect_scan_qr">Scanner le code QR (Wi-Fi chiffré)</string>
@@ -105,7 +105,7 @@
     <string name="agent_wrong_token">Code de jumelage incorrect</string>
     <string name="agent_malformed">Le Mac n’a pas compris le panneau. Mettez les deux apps à jour.</string>
     <string name="agent_unknown_action">Ce bouton n’existe plus sur le Mac.</string>
-    <string name="agent_accessibility">Autorisez MacDash Agent dans Accessibilité sur le Mac.</string>
+    <string name="agent_accessibility">Autorisez MacDash dans Accessibilité sur le Mac.</string>
     <string name="agent_move_failed">Les boutons ont changé sur le Mac. Réessayez.</string>
     <string name="agent_update_to_move">Mettez l’agent Mac à jour pour déplacer les boutons.</string>
     <string name="action_move_earlier">Déplacer avant</string>

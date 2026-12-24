@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.matguitarist.macdash.agent</string>
+<key>CFBundleName</key><string>MacDash</string>
+<key>CFBundleDisplayName</key><string>MacDash</string>
+<key>CFBundleExecutable</key><string>MacDashAgent</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundleIconName</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.9.0</string>
+<key>CFBundleVersion</key><string>__BUILD__</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 Mathieu Ares. MIT License.</string>
+<key>LSMinimumSystemVersion</key><string>15.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+<key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSLocalNetworkUsageDescription</key><string>MacDash lets your phone panel connect to this Mac over Wi-Fi.</string>
+<key>NSAppleEventsUsageDescription</key><string>MacDash shows what Music or Spotify is playing on your phone panel.</string>
+<key>NSBonjourServices</key><array><string>_macdash._tcp</string></array>
+<key>SUFeedURL</key><string>https://github.com/matguitarist/MacDash/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>/NwKd37BFoPdCQgse06x+Ftykr7PuXzY3LZ4zqQSf5Q=</string>
+<key>SUEnableInstallerLauncherService</key><false/>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
+</dict></plist>

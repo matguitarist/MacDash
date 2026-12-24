@@ -9,6 +9,14 @@ nonisolated final class TimeMachineSampler: @unchecked Sendable {
     static let preferencesPath = "/Library/Preferences/com.apple.TimeMachine.plist"
     static let refreshInterval: TimeInterval = 30
 
+    /// Whether macOS lets this app read Time Machine's settings (Full Disk Access); nil when there are none.
+    static func canReadPreferences(path: String = preferencesPath) -> Bool? {
+        guard FileManager.default.fileExists(atPath: path) else { return nil }
+        guard let file = FileHandle(forReadingAtPath: path) else { return false }
+        try? file.close()
+        return true
+    }
+
     private let lock = NSLock()
     private var cached: TimeMachineStats?
     private var lastRefresh = Date.distantPast

@@ -46,7 +46,7 @@
 
     <!-- Connect screen. -->
     <string name="connect_usb_title">USB</string>
-    <string name="connect_usb_hint">Plug the phone in and run scripts/usb-connect.sh on the Mac (adb reverse). No pairing code needed.</string>
+    <string name="connect_usb_hint">Plug the phone in and run the command shown on the Mac in MacDash › Settings › Phone. No pairing code needed.</string>
     <string name="connect_usb">Connect over USB</string>
     <string name="connect_wifi_title">Wi-Fi</string>
     <string name="connect_scan_qr">Scan QR code (encrypted Wi-Fi)</string>
@@ -105,7 +105,7 @@
     <string name="agent_wrong_token">Wrong pairing code</string>
     <string name="agent_malformed">The Mac didn\'t understand the panel. Update both apps.</string>
     <string name="agent_unknown_action">This button no longer exists on the Mac.</string>
-    <string name="agent_accessibility">Allow MacDash Agent in Accessibility on the Mac.</string>
+    <string name="agent_accessibility">Allow MacDash in Accessibility on the Mac.</string>
     <string name="agent_move_failed">The buttons changed on the Mac. Try again.</string>
     <string name="agent_update_to_move">Update the Mac agent to move buttons.</string>
     <string name="action_move_earlier">Move earlier</string>

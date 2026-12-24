@@ -19,3 +19,6 @@ panel/captures/
 *.iml
 *.apk
 *.aab
+
+# Claude Code, this Mac only
+.claude/

@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-24 Now Playing would have stopped in the notarized app
+
+Symptom (caught before release): under the hardened runtime, which notarization needs, macOS refuses the Apple Events that ask Music and Spotify what is playing.
+Cause: local builds were signed without the hardened runtime, so nothing showed it.
+Fix: `MacDash.entitlements` has `com.apple.security.automation.apple-events`, and `build-agent-app.sh` signs with the hardened runtime too.
+Rule: Sign local builds with the hardened runtime, so what notarization forbids breaks here first.
+
 ## 2026-12-24 Tasks page gone and Claude limits stuck since the rename to Slipway
 
 Symptom: the panel's tasks page disappeared, and Claude's plan limits stopped at their December 21 values.
